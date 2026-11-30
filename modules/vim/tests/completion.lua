@@ -13,8 +13,13 @@ package.loaded["config.ai"] = {
     error("Credentials are forbidden in the offline completion test")
   end,
 }
+local gemini = vim.env.MINUET_PROVIDER == "gemini"
+if gemini then
+  vim.g.openai_api_key_path = ""
+  vim.env.GEMINI_API_KEY = "offline-test"
+end
 local requests, respond = 0, nil
-package.loaded["minuet.backends.openai"] = {
+package.loaded[gemini and "minuet.backends.openai_compatible" or "minuet.backends.openai"] = {
   is_available = function()
     return true
   end,
@@ -39,6 +44,12 @@ local blink = assert(spec.plugins["blink.cmp"])
 assert(vim.deep_equal(Plugin.values(spec.plugins["minuet-ai.nvim"], "event"), { "BufReadPre", "BufNewFile" }))
 local minuet = require("minuet")
 minuet.setup(Plugin.values(spec.plugins["minuet-ai.nvim"], "opts"))
+assert(minuet.config.provider == (gemini and "openai_compatible" or "openai"))
+if gemini then
+  local google = minuet.config.provider_options.openai_compatible
+  assert(google.api_key == "GEMINI_API_KEY" and google.model == "gemini-4-hydrogen")
+  assert(google.end_point == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+end
 local opts = Plugin.values(blink, "opts")
 assert(blink.version == "1.*")
 assert(vim.deep_equal(opts.sources.default, { "lsp", "path", "snippets", "buffer" }))

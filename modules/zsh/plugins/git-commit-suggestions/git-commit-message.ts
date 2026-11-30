@@ -66,40 +66,45 @@ export function context(): CommitContext | null {
 }
 
 export async function generate(data: CommitContext): Promise<string> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("OPENAI_API_KEY is missing; run through with-openai");
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const provider = process.env.COMMIT_AI_PROVIDER || "openai";
+  if (provider !== "openai" && provider !== "gemini") throw new Error("unknown COMMIT_AI_PROVIDER");
+  const gemini = provider === "gemini";
+  const service = gemini ? "Gemini" : "OpenAI";
+  const variable = gemini ? "GEMINI_API_KEY" : "OPENAI_API_KEY";
+  const key = process.env[variable];
+  if (!key) throw new Error(`${variable} is missing; run through with-${provider}`);
+  const endpoint = gemini ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    : "https://api.openai.com/v1/chat/completions";
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-6-luna",
-      reasoning_effort: "none",
-      max_completion_tokens: 256,
-      store: false,
+      ...(gemini ? { model: "gemini-4-hydrogen", reasoning_effort: "low", max_tokens: 1024 }
+        : { model: "gpt-6-luna", reasoning_effort: "none", max_completion_tokens: 256, store: false }),
       messages: [
-        { role: "developer", content: PROMPT },
+        { role: gemini ? "system" : "developer", content: PROMPT },
         { role: "user", content: JSON.stringify(data) },
       ],
     }),
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error(`OpenAI returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`${service} returned HTTP ${response.status}`);
   const result = await response.json();
   const choice = Array.isArray(result?.choices) ? result.choices[0] : undefined;
   if (choice?.finish_reason === "length") {
-    throw new Error("OpenAI reached the output token limit before completing the subject");
+    throw new Error(`${service} reached the output token limit before completing the subject`);
   }
   if (choice?.finish_reason !== "stop") {
-    throw new Error("OpenAI did not complete the commit subject");
+    throw new Error(`${service} did not complete the commit subject`);
   }
   const content = choice?.message?.content;
   const subject = typeof content === "string" ? content.trim() : "";
-  if (!subject) throw new Error("OpenAI returned an empty commit subject");
+  if (!subject) throw new Error(`${service} returned an empty commit subject`);
   if ([...subject].length > 300) {
-    throw new Error("OpenAI commit subject exceeds 300 characters");
+    throw new Error(`${service} commit subject exceeds 300 characters`);
   }
   if (/[\p{C}\p{Z}]/u.test(subject.replaceAll(" ", ""))) {
-    throw new Error("OpenAI commit subject contains multiple lines or nonprintable characters");
+    throw new Error(`${service} commit subject contains multiple lines or nonprintable characters`);
   }
   return subject;
 }

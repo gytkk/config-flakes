@@ -23,15 +23,16 @@ local automaticFiletypes = {
 
 local maxAutomaticBufferBytes = 256 * 1024
 
--- The vim module sets an empty key path when no OpenAI key is declared; AI is manual-only there.
-local hasOpenAIKey = vim.g.openai_api_key_path ~= ""
+local useGemini = vim.env.MINUET_PROVIDER == "gemini"
+local hasKey = (useGemini and (vim.env.GEMINI_API_KEY or "") ~= "")
+  or (not useGemini and vim.g.openai_api_key_path ~= "")
 
 return {
   {
     "milanglacier/minuet-ai.nvim",
     event = { "BufReadPre", "BufNewFile" },
     opts = {
-      provider = "openai",
+      provider = useGemini and "openai_compatible" or "openai",
       n_completions = 1,
       context_window = 6000,
       throttle = 900,
@@ -52,10 +53,17 @@ return {
       },
       blink = { enable_auto_complete = false },
       virtualtext = {
-        auto_trigger_ft = hasOpenAIKey and automaticFiletypes or {},
+        auto_trigger_ft = hasKey and automaticFiletypes or {},
         show_on_completion_menu = true,
       },
       provider_options = {
+        openai_compatible = {
+          name = "Gemini",
+          end_point = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+          api_key = "GEMINI_API_KEY",
+          model = "gemini-4-hydrogen",
+          optional = { reasoning_effort = "low", max_tokens = 1024 },
+        },
         openai = {
           model = "gpt-6-luna",
           api_key = require("config.ai").getOpenAIKey,

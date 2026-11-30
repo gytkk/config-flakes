@@ -52,7 +52,7 @@ in
   "hindsight-cloudflare-access.age".publicKeys = allEnvironmentRecipients;
   "hindsight-client-token.age".publicKeys = allEnvironmentRecipients ++ jariWorkerRecipients;
 
-  "gemini-api-key.age".publicKeys = adminRecipients ++ jariWorkerRecipients;
+  "gemini-api-key.age".publicKeys = allEnvironmentRecipients ++ jariWorkerRecipients;
 
   # OpenAI API key for Neovim Minuet and Decisions clients
   "openai-api-key.age".publicKeys = allEnvironmentRecipients;

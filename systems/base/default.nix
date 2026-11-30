@@ -191,6 +191,16 @@ in
         keybase
         agenixPackage
         agx
+        (pkgs.writeShellScriptBin "with-gemini" ''
+          set -eu
+          GEMINI_API_KEY="$(${agx}/bin/agx -d gemini-api-key.age)"
+          if [[ -z "$GEMINI_API_KEY" || "$GEMINI_API_KEY" =~ [[:space:]] ]]; then
+            echo "with-gemini: expected a single nonempty API key" >&2
+            exit 1
+          fi
+          export GEMINI_API_KEY
+          exec "$@"
+        '')
 
         # Modeling
         ffmpeg
