@@ -21,6 +21,9 @@ in
     # wg-quick for the devsisters WireGuard profiles
     wireguard-tools
 
+    # AWS SSM Session Manager plugin
+    ssm-session-manager-plugin
+
     # kubectl oidc-login plugin (int128/kubelogin)
     kubelogin-oidc
 
