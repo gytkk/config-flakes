@@ -311,6 +311,25 @@ describe("failures and lifecycle", () => {
     expect(h.ui.notify).not.toHaveBeenCalled();
   });
 
+  test("retries non-Korean prose even when a protected quote contains Hangul", async () => {
+    const h = harness();
+    h.respond(async (_model, context) => answer(context.messages[0].content.replace("Read", h.streamSimple.mock.calls.length === 1 ? "请阅读" : "읽으세요")));
+    const result = await h.output(answer('Read "한국어"'));
+    expect(result.entries[0].data.text).toBe('읽으세요 "한국어"');
+    expect(result.entries[0].data.usage.totalTokens).toBe(22);
+  });
+
+  test("does not preview or save repeated wrong-language output", async () => {
+    const h = harness();
+    h.respond(async () => answer("Le contrôle a réussi."));
+    h.update("The check passed.\n\n");
+    await Bun.sleep(0);
+    expect(h.ui.setWidget.mock.calls.filter(([, factory]) => factory)).toEqual([]);
+    expect(await h.output(answer("The check passed.\n\n"))).toBeUndefined();
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("Korean");
+  });
+
   test("a second placeholder mismatch preserves the original and reports one warning", async () => {
     const h = harness();
     h.respond(async () => answer("Missing protected text"));
