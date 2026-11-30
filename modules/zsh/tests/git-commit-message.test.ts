@@ -5,6 +5,13 @@ import * as os from "node:os";
 import { join } from "node:path";
 import { context, generate, main } from "../plugins/git-commit-suggestions/git-commit-message";
 
+beforeEach(() => { process.env.COMMIT_AI_PROVIDER = "openai"; });
+const initialProvider = process.env.COMMIT_AI_PROVIDER;
+afterEach(() => {
+  if (initialProvider === undefined) delete process.env.COMMIT_AI_PROVIDER;
+  else process.env.COMMIT_AI_PROVIDER = initialProvider;
+});
+
 const emptyContext = { rules: {}, recent_subjects: "", staged_diff: "a diff" };
 const completion = (content: unknown = "feat: add commit suggestions", finish = "stop") =>
   Response.json({ choices: [{ message: { content }, finish_reason: finish }] });
@@ -169,7 +176,7 @@ describe("commit completion", () => {
     const oldProvider = process.env.COMMIT_AI_PROVIDER;
     const oldKey = process.env.GEMINI_API_KEY;
     try {
-      process.env.COMMIT_AI_PROVIDER = "gemini";
+      delete process.env.COMMIT_AI_PROVIDER;
       delete process.env.GEMINI_API_KEY;
       await expect(generate(emptyContext)).rejects.toThrow("GEMINI_API_KEY is missing");
       expect(fetch).not.toHaveBeenCalled();

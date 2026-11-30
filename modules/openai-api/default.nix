@@ -22,6 +22,10 @@ in
 
   config = lib.mkIf cfg.enable {
     age.secrets = lib.mkIf (!usesSystemAgenix) {
+      gemini-api-key = {
+        file = ../../secrets/gemini-api-key.age;
+        mode = "0400";
+      };
       openai-api-key = {
         file = ../../secrets/openai-api-key.age;
         mode = "0400";

@@ -193,7 +193,18 @@ in
         agx
         (pkgs.writeShellScriptBin "with-gemini" ''
           set -eu
-          GEMINI_API_KEY="$(${agx}/bin/agx -d gemini-api-key.age)"
+          ${
+            if config.modules.openaiApi.enable then
+              let
+                secrets = if osConfig == null then config.age.secrets else osConfig.age.secrets;
+                keyPath = lib.concatMapStringsSep ''"''${XDG_RUNTIME_DIR}"'' lib.escapeShellArg (
+                  lib.splitString "\${XDG_RUNTIME_DIR}" secrets.gemini-api-key.path
+                );
+              in
+              ''GEMINI_API_KEY="$(< ${keyPath})"''
+            else
+              ''GEMINI_API_KEY="$(${agx}/bin/agx -d gemini-api-key.age)"''
+          }
           if [[ -z "$GEMINI_API_KEY" || "$GEMINI_API_KEY" =~ [[:space:]] ]]; then
             echo "with-gemini: expected a single nonempty API key" >&2
             exit 1

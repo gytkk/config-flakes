@@ -23,8 +23,8 @@ local automaticFiletypes = {
 
 local maxAutomaticBufferBytes = 256 * 1024
 
-local useGemini = vim.env.MINUET_PROVIDER == "gemini"
-local hasKey = (useGemini and (vim.env.GEMINI_API_KEY or "") ~= "")
+local useGemini = (vim.env.MINUET_PROVIDER or "gemini") == "gemini"
+local hasKey = (useGemini and ((vim.env.GEMINI_API_KEY or "") ~= "" or (vim.g.gemini_api_key_path or "") ~= ""))
   or (not useGemini and vim.g.openai_api_key_path ~= "")
 
 return {
@@ -60,7 +60,7 @@ return {
         openai_compatible = {
           name = "Gemini",
           end_point = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-          api_key = "GEMINI_API_KEY",
+          api_key = require("config.ai").getGeminiKey,
           model = "gemini-4-hydrogen",
           optional = { reasoning_effort = "low", max_tokens = 1024 },
         },

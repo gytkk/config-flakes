@@ -66,7 +66,7 @@ export function context(): CommitContext | null {
 }
 
 export async function generate(data: CommitContext): Promise<string> {
-  const provider = process.env.COMMIT_AI_PROVIDER || "openai";
+  const provider = process.env.COMMIT_AI_PROVIDER || "gemini";
   if (provider !== "openai" && provider !== "gemini") throw new Error("unknown COMMIT_AI_PROVIDER");
   const gemini = provider === "gemini";
   const service = gemini ? "Gemini" : "OpenAI";

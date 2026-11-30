@@ -42,20 +42,20 @@ Open grep pickers rerun the current search after a file is saved, after Neovim r
 
 ## Blink and Minuet
 
-For an opt-in Gemini 4 Hydrogen session, run `MINUET_PROVIDER=gemini with-gemini nvim` on a workstation authorized to decrypt `secrets/gemini-api-key.age`. The wrapper decrypts the key for the editor process and its children only. Automatic and manual Minuet suggestions send surrounding buffer text to Google using low reasoning effort. Start Neovim normally to return to Luna.
+Minuet uses Gemini 4 Hydrogen by default. Automatic and manual suggestions send surrounding buffer text to Google using low reasoning effort. Start `MINUET_PROVIDER=openai nvim` to use Luna for one session.
 
-Minuet requests OpenAI `gpt-6-luna` suggestions with no reasoning and displays them automatically as inline text for the configured coding filetypes, including Nix. The text uses the theme's `Comment` highlight and can appear while Blink's ordinary completion menu is open. Minuet loads before filetype detection so automatic suggestions also work in the first opened file. AI requests use only Minuet's inline frontend; Blink's own ghost text is disabled.
+Minuet displays suggestions automatically as inline text for the configured coding filetypes, including Nix. The text uses the theme's `Comment` highlight and can appear while Blink's ordinary completion menu is open. Minuet loads before filetype detection so automatic suggestions also work in the first opened file. AI requests use only Minuet's inline frontend; Blink's own ghost text is disabled.
 
 - `<Tab>` accepts a visible AI suggestion and closes the Blink menu. Without an AI suggestion, it follows Blink's `super-tab` rules: accept a menu item, advance an active snippet, or fall back to ordinary Tab behavior.
 - `<C-y>` requests an inline suggestion manually when none is available, bypassing the automatic filetype restriction and throttle.
 - `<Esc>` leaves insert mode and clears the inline suggestion.
 - Minuet skips automatic suggestions when the current buffer exceeds 256 KiB, including unsaved edits. `<C-y>` still works above that limit. Minuet uses a 6,000-character context window, a 900ms throttle, a 180ms debounce, and a 4-second timeout.
-- Requests use OpenAI Fast mode at its Fast mode token rate, with a 1,024-token limit shared by reasoning and visible output. Automatic requests can run while an LSP menu is open. Actual API quality, latency, and usage require live verification.
+- Requests have a 1,024-token limit. The OpenAI override uses Fast mode with no reasoning. Automatic requests can run while an LSP menu is open. Actual API quality, latency, and usage require live verification.
 
-Store the API key in `secrets/openai-api-key.age`. NixOS decrypts it under `/run/agenix/openai-api-key`; home-only environments use Home Manager agenix through the [OpenAI API module](../openai-api/README.md). The vim module supplies the decrypted path as `vim.g.openai_api_key_path`. Environments without the OpenAI API module, such as `devsisters-jari`, receive an empty path: automatic suggestions stay off, and a manual `<C-y>` request reports the missing key.
+Store the default key in `secrets/gemini-api-key.age` and the Luna override key in `secrets/openai-api-key.age`. Neovim reads the selected key from the agenix file on first use; no shell export or editor wrapper is required. Environments without the OpenAI API module, such as `devsisters-jari`, receive an empty path: automatic suggestions stay off, and a manual `<C-y>` request reports the missing key.
 
 ```bash
-EDITOR=vim agx -e openai-api-key.age
+EDITOR=vim agx -e gemini-api-key.age
 ```
 
 ## Notable keymaps
