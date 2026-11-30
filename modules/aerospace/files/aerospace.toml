@@ -55,6 +55,10 @@ if.app-id = 'com.brave.Browser'
 run = 'move-node-to-workspace 1'
 
 [[on-window-detected]]
+if.app-id = 'net.imput.helium'
+run = 'move-node-to-workspace 1'
+
+[[on-window-detected]]
 if.app-id = 'com.mitchellh.ghostty'
 run = 'move-node-to-workspace 2'
 
@@ -68,6 +72,10 @@ run = 'move-node-to-workspace 4'
 
 [[on-window-detected]]
 if.app-id = 'com.brave.Browser.beta'
+run = 'move-node-to-workspace A'
+
+[[on-window-detected]]
+if.app-id = 'app.zephium'
 run = 'move-node-to-workspace A'
 
 [[on-window-detected]]
