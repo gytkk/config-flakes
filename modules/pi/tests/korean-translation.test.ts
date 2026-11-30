@@ -97,6 +97,106 @@ describe("literal preservation", () => {
       .toBe("ark의 PR은 https://github.com/devsisters/ark/pull/422 입니다. [위키](https://en.wikipedia.org/wiki/Foo_(bar))를 보세요.");
   });
 
+  test.each([
+    [
+      "bare URL",
+      "Notion's Enterprise admin features use a separate base URL https://api.notion.com/admin and more.",
+      (t: string[]) => `Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 ${t[0]}을 사용하며`,
+      "Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 https://api.notion.com/admin 을 사용하며",
+    ],
+    [
+      "inline code URL",
+      "Notion's Enterprise admin features use a separate base URL `https://api.notion.com/admin` and more.",
+      (t: string[]) => `Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 ${t[0]}을 사용하며`,
+      "Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 `https://api.notion.com/admin` 을 사용하며",
+    ],
+    [
+      "inline code ending with URL",
+      "Run `curl https://api.notion.com/admin` to inspect.",
+      (t: string[]) => `${t[0]}을 실행하세요.`,
+      "`curl https://api.notion.com/admin` 을 실행하세요.",
+    ],
+    [
+      "angle-bracket autolink",
+      "Use <https://api.notion.com/admin> for Enterprise.",
+      (t: string[]) => `<${t[0]}>을 사용하며`,
+      "<https://api.notion.com/admin> 을 사용하며",
+    ],
+    [
+      "URL-labeled Markdown link",
+      "Use [https://api.notion.com/admin](https://api.notion.com/admin) for Enterprise.",
+      (t: string[]) => `[${t[0]}](${t[1]})을 사용하며`,
+      "[https://api.notion.com/admin](https://api.notion.com/admin) 을 사용하며",
+    ],
+    [
+      "backtick-URL-labeled Markdown link",
+      "Use [`https://api.notion.com/admin`](https://api.notion.com/admin) for Enterprise.",
+      (t: string[]) => `[${t[0]}](${t[1]})을 사용하며`,
+      "[`https://api.notion.com/admin`](https://api.notion.com/admin) 을 사용하며",
+    ],
+    [
+      "bold URL",
+      "Use **https://api.notion.com/admin** for Enterprise.",
+      (t: string[]) => `**${t[0]}**을 사용하며`,
+      "**https://api.notion.com/admin** 을 사용하며",
+    ],
+    [
+      "bold inline code URL",
+      "Use **`https://api.notion.com/admin`** for Enterprise.",
+      (t: string[]) => `**${t[0]}**을 사용하며`,
+      "**`https://api.notion.com/admin`** 을 사용하며",
+    ],
+    [
+      "strikethrough URL",
+      "Replace ~~https://api.notion.com/admin~~ with the new endpoint.",
+      (t: string[]) => `~~${t[0]}~~을 교체합니다.`,
+      "~~https://api.notion.com/admin~~ 을 교체합니다.",
+    ],
+    [
+      "bold URL-labeled Markdown link",
+      "Use **[https://api.notion.com/admin](https://api.notion.com/admin)** for Enterprise.",
+      (t: string[]) => `**[${t[0]}](${t[1]})**을 사용하며`,
+      "**[https://api.notion.com/admin](https://api.notion.com/admin)** 을 사용하며",
+    ],
+    [
+      "URL before opening bold",
+      "See https://api.notion.com/admin **details**.",
+      (t: string[]) => `${t[0]}**세부사항**을 보세요.`,
+      "https://api.notion.com/admin **세부사항**을 보세요.",
+    ],
+    [
+      "already spaced URL",
+      "Use `https://api.notion.com/admin` for Enterprise.",
+      (t: string[]) => `${t[0]} 을 사용하며`,
+      "`https://api.notion.com/admin` 을 사용하며",
+    ],
+    [
+      "quoted URL inside inline code keeps particle attached",
+      'Set `const url = "https://api.notion.com/admin"` first.',
+      (t: string[]) => `${t[0]}을 먼저 설정하세요.`,
+      '`const url = "https://api.notion.com/admin"`을 먼저 설정하세요.',
+    ],
+  ])("inserts a space after visible links before attached text (%s)", (_label, source, translateWith, expected) => {
+    const protectedText = protectText(source);
+    const tokens = protectedText.text.match(/\{\{PI_KEEP_[^}]+\}\}/g)!;
+    expect(protectedText.restore(translateWith(tokens), "Korean")).toBe(expected);
+  });
+
+  test("instructs Korean translations to put a space after links and renders them separated in Markdown", async () => {
+    const h = harness();
+    h.respond(async (_model, context) => {
+      expect(context.systemPrompt).toContain("space after the link or URL");
+      const [url] = context.messages[0].content.match(/\{\{PI_KEEP_[^}]+\}\}/g);
+      return answer(`Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 ${url}을 사용하며`);
+    });
+    const result = await h.output(answer("Notion's Enterprise admin features use a separate base URL `https://api.notion.com/admin` and more."));
+    const data = result.entries[0].data;
+    expect(data.text).toBe("Notion의 Enterprise 관리자 기능은 별도의 기본 URL인 `https://api.notion.com/admin` 을 사용하며");
+    const rendered = h.renderer({ data }, { expanded: false }, theme).render(120).map(stripTerminalSequences).join("\n");
+    expect(rendered).toContain("https://api.notion.com/admin 을 사용하며");
+    expect(rendered).not.toContain("https://api.notion.com/admin을");
+  });
+
   test("rejects removed, repeated, altered, and invented placeholders", () => {
     const protectedText = protectText("`one` then `two`");
     const tokens = protectedText.text.match(/\{\{PI_KEEP_[^}]+\}\}/g)!;
