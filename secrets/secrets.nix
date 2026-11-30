@@ -24,6 +24,7 @@ let
     devsisters-macbook
     devsisters-macstudio
   ];
+  jariWorkerRecipients = [ jari-amber ];
   deployMachineRecipients = adminRecipients ++ [ devsisters-macbook ];
   sepiaRecipients = adminRecipients ++ [ pylv-sepia ];
   devsistersRecipients = adminRecipients ++ devsistersHosts;
@@ -49,7 +50,9 @@ in
 
   "hindsight-acme-dns.age".publicKeys = sepiaRecipients;
   "hindsight-cloudflare-access.age".publicKeys = allEnvironmentRecipients;
-  "hindsight-client-token.age".publicKeys = allEnvironmentRecipients ++ [ jari-amber ];
+  "hindsight-client-token.age".publicKeys = allEnvironmentRecipients ++ jariWorkerRecipients;
+
+  "gemini-api-key.age".publicKeys = adminRecipients ++ jariWorkerRecipients;
 
   # OpenAI API key for Neovim Minuet and Decisions clients
   "openai-api-key.age".publicKeys = allEnvironmentRecipients;
