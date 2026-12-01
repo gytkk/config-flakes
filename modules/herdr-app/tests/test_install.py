@@ -22,23 +22,8 @@ class InstallTests(unittest.TestCase):
             settings = home / "settings.json"
             original_settings = {"zoom": 0.9, "minimum_contrast": 1.0, "sounds": {"enabled": True}}
             settings.write_text(json.dumps(original_settings))
-            layouts = home / "layouts"
-            layouts.mkdir()
-            layout = {"id": "root", "custom": "keep", "link_handlers": ["viewer"], "terminal_padding": [14, 12], "children": [
-                {"id": "main", "content": {"tab": "active", "pane": {
-                    "gap": 8, "radius": 10, "header": {"height": 30},
-                    "border": {"width": 4, "color": "border"},
-                    "focus": {"width": 4, "color": "#123456"}
-                }}},
-                {"id": "status", "content": {"mod": "workspace-status"}, "size": {"px": 28}},
-                {"id": "work-body", "type": "row", "padding": 8, "gap": 8},
-                {"id": "spaces", "content": {"mod": "spaces"}},
-                {"id": "personal", "content": {"mod": "custom-spaces"}},
-                {"id": "agents", "content": {"mod": "agents"}},
-                {"id": "personal-agents", "content": {"mod": "custom-agents"}}
-            ]}
-            (layouts / "main.json").write_text(json.dumps(layout))
             installer.install(ROOT / "files", home)
+            self.assertEqual((home / "layouts/tui.json").read_bytes(), (ROOT / "files/layouts/tui.json").read_bytes())
             merged = json.loads(keys.read_text())
             self.assertEqual(merged["global"]["cmd-e"], "app.palette")
             for key in ("cmd-[", "cmd-shift-[", "alt-["):
@@ -54,29 +39,8 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(merged["terminal"], original["terminal"])
             self.assertEqual(json.loads(settings.read_text()), original_settings)
             self.assertFalse((home / "settings.json.home-manager.bak").exists())
-            personal = json.loads((layouts / "tui.json").read_text())
-            self.assertEqual(personal["custom"], "keep")
-            self.assertEqual(personal["terminal_padding"], [4, 4])
-            self.assertEqual(personal["children"][0]["content"]["pane"],
-                             {"gap": 4, "radius": 10, "header": {"height": 30},
-                              "border": {"width": 0.5, "color": "border"},
-                              "focus": {"width": 0.5, "color": "#123456"}})
-            self.assertEqual(personal["children"][1]["content"]["mod"], "tui-prefix")
-            self.assertEqual(personal["children"][2],
-                             {"id": "work-body", "type": "row", "padding": 4, "gap": 8})
-            self.assertEqual(json.loads((layouts / "main.json").read_text()), layout)
-            self.assertEqual(personal["children"][3]["content"]["mod"], "tui-spaces")
-            self.assertEqual(personal["children"][4]["content"]["mod"], "custom-spaces")
-            self.assertEqual(personal["children"][5:], layout["children"][5:])
             self.assertEqual({path.name for path in (home / "mods").iterdir()},
                              {"tui-prefix", "tui-spaces", "pi-editor", "workspace-workers"})
-            personal["custom"] = "personal change"
-            personal["children"][0]["content"]["pane"].update(gap=12, radius=6)
-            personal["terminal_padding"] = [8, 6]
-            personal["children"][0]["content"]["pane"]["border"]["width"] = 2
-            personal["children"][0]["content"]["pane"]["focus"]["width"] = 3
-            personal["children"][2]["padding"] = 12
-            (layouts / "tui.json").write_text(json.dumps(personal))
             backup = home / "keys.json.home-manager.bak"
             self.assertEqual(json.loads(backup.read_text()), original)
             changed = keys.stat().st_mtime_ns
@@ -85,42 +49,43 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(keys.stat().st_mtime_ns, changed)
             self.assertEqual(settings.stat().st_mtime_ns, settings_changed)
             self.assertEqual(json.loads(backup.read_text()), original)
-            reapplied = json.loads((layouts / "tui.json").read_text())
-            self.assertEqual(reapplied["link_handlers"], ["pi-editor", "viewer"])
-            self.assertEqual(reapplied["custom"], "personal change")
-            self.assertEqual(reapplied["children"][5:], layout["children"][5:])
-            self.assertEqual(reapplied["terminal_padding"], [4, 4])
-            self.assertEqual(reapplied["children"][0]["content"]["pane"],
-                             {"gap": 4, "radius": 6, "header": {"height": 30},
-                              "border": {"width": 0.5, "color": "border"},
-                              "focus": {"width": 0.5, "color": "#123456"}})
-            self.assertEqual(reapplied["children"][2],
-                             {"id": "work-body", "type": "row", "padding": 4, "gap": 8})
 
-    def test_worker_view_wraps_standard_workspace_once(self):
+    def test_layout_wires_worker_view_and_normal_panes(self):
+        layout = json.loads((ROOT / "files/layouts/tui.json").read_bytes())
+        nodes = {}
+        pending = [layout]
+        while pending:
+            node = pending.pop()
+            self.assertNotIn(node["id"], nodes)
+            nodes[node["id"]] = node
+            pending.extend(node.get("children", []))
+        stack = nodes["workspace-view"]
+        self.assertEqual((stack["type"], stack["active"]), ("stack", "work-body"))
+        self.assertEqual([child["id"] for child in stack["children"]], ["work-body", "selected-worker"])
+        self.assertEqual(nodes["selected-worker"]["content"], {"agent": "focused"})
+        self.assertEqual(nodes["main"]["content"]["tab"], "active")
+        for slot, mod in {"agents": "workspace-workers", "spaces": "tui-spaces", "status": "tui-prefix"}.items():
+            self.assertEqual(nodes[slot]["content"]["mod"], mod)
+        self.assertIn("pi-editor", layout["link_handlers"])
+
+    def test_managed_layout_replaces_local_edits_once(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
+            (home / "keys.json").write_text("{}")
             layouts = home / "layouts"
             layouts.mkdir()
-            body = {"type": "row", "id": "work-body", "children": [{"id": "personal-panel"}]}
-            sidebar = {"id": "agents", "content": {"mod": "custom-agents"}}
-            layout = {"children": [sidebar, {"id": "work", "children": [body]},
-                                   {"id": "status", "content": {"mod": "workspace-status"}}]}
+            main = layouts / "main.json"
+            main.write_text('{"id": "original"}')
             target = layouts / "tui.json"
-            target.write_text(json.dumps(layout))
-            self.assertEqual(installer.status_layout(home)["children"][1]["children"][0]["id"], "work-body")
-
-            sidebar["content"]["mod"] = "agents"
-            target.write_text(json.dumps(layout))
-            result = installer.status_layout(home)
-            self.assertEqual(result["children"][0]["content"]["mod"], "workspace-workers")
-            stack, = result["children"][1]["children"]
-            self.assertEqual((stack["type"], stack["active"]), ("stack", "work-body"))
-            self.assertEqual(stack["children"], [dict(body, padding=4), {
-                "id": "selected-worker", "type": "block", "content": {"agent": "focused"},
-            }])
-            target.write_text(json.dumps(result))
-            self.assertEqual(installer.status_layout(home), result)
+            target.write_text('{"id": "personal"}')
+            expected = (ROOT / "files/layouts/tui.json").read_bytes()
+            installer.install(ROOT / "files", home)
+            self.assertEqual(target.read_bytes(), expected)
+            modified = target.stat().st_mtime_ns
+            installer.install(ROOT / "files", home)
+            self.assertEqual(target.stat().st_mtime_ns, modified)
+            self.assertEqual((layouts / "tui.json.home-manager.bak").read_text(), '{"id": "personal"}')
+            self.assertEqual(main.read_text(), '{"id": "original"}')
 
     def test_preserves_settings_symlink_and_target(self):
         with tempfile.TemporaryDirectory() as directory:
