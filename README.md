@@ -307,7 +307,7 @@ After applying, restart the desktop app to refresh executable discovery. From a 
 - AeroSpace config is managed through the [AeroSpace module](modules/aerospace/README.md) on Darwin hosts.
 - `home-manager switch` installs `~/.config/aerospace/aerospace.toml` as an out-of-store symlink to `modules/aerospace/files/aerospace.toml`, so the repo file stays mutable.
 - After linking the XDG config, activation removes matching legacy `~/.aerospace.toml` files or moves a differing file to `~/.aerospace.toml.pre-xdg-backup`. A conflicting backup stops migration and preserves both files. Dry-run skips migration.
-- The checked-in config keeps `config-version = 2` plus AeroSpace's default `main` and `service` keybindings.
+- The checked-in config uses `config-version = 2`. In `main` mode, Option plus `1` through `0`, `A`, `S`, or `D` selects the corresponding workspace.
 - AeroSpace starts automatically at macOS login. Newly detected windows go to their default workspaces: Brave Browser to `1`, Ghostty to `2`, Slack to `3`, Notion to `4`, Brave Browser Beta to `A`, and Discord to `S`.
 - After editing the config, reload it with `Alt+Shift+;`, then `Esc`. Workspace rules apply when windows are detected; reloading does not move existing windows.
 - Omitted scalar options still fall back to AeroSpace's built-in defaults, but keyboard bindings do not inherit from the built-in config and must be declared explicitly in the repo file.
