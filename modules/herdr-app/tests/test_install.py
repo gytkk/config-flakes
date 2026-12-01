@@ -69,7 +69,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(personal["children"][4]["content"]["mod"], "custom-spaces")
             self.assertEqual(personal["children"][5:], layout["children"][5:])
             self.assertEqual({path.name for path in (home / "mods").iterdir()},
-                             {"tui-prefix", "tui-spaces", "pi-editor"})
+                             {"tui-prefix", "tui-spaces", "pi-editor", "workspace-workers"})
             personal["custom"] = "personal change"
             personal["children"][0]["content"]["pane"].update(gap=12, radius=6)
             personal["terminal_padding"] = [8, 6]
@@ -96,6 +96,31 @@ class InstallTests(unittest.TestCase):
                               "focus": {"width": 0.5, "color": "#123456"}})
             self.assertEqual(reapplied["children"][2],
                              {"id": "work-body", "type": "row", "padding": 4, "gap": 8})
+
+    def test_worker_view_wraps_standard_workspace_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            layouts = home / "layouts"
+            layouts.mkdir()
+            body = {"type": "row", "id": "work-body", "children": [{"id": "personal-panel"}]}
+            sidebar = {"id": "agents", "content": {"mod": "custom-agents"}}
+            layout = {"children": [sidebar, {"id": "work", "children": [body]},
+                                   {"id": "status", "content": {"mod": "workspace-status"}}]}
+            target = layouts / "tui.json"
+            target.write_text(json.dumps(layout))
+            self.assertEqual(installer.status_layout(home)["children"][1]["children"][0]["id"], "work-body")
+
+            sidebar["content"]["mod"] = "agents"
+            target.write_text(json.dumps(layout))
+            result = installer.status_layout(home)
+            self.assertEqual(result["children"][0]["content"]["mod"], "workspace-workers")
+            stack, = result["children"][1]["children"]
+            self.assertEqual((stack["type"], stack["active"]), ("stack", "work-body"))
+            self.assertEqual(stack["children"], [dict(body, padding=4), {
+                "id": "selected-worker", "type": "block", "content": {"agent": "focused"},
+            }])
+            target.write_text(json.dumps(result))
+            self.assertEqual(installer.status_layout(home), result)
 
     def test_preserves_settings_symlink_and_target(self):
         with tempfile.TemporaryDirectory() as directory:

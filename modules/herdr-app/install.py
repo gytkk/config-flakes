@@ -33,6 +33,7 @@ def status_layout(home: Path) -> dict:
     layout["terminal_padding"] = [4, 4]
     pending = [layout]
     has_status = False
+    agents = work = None
     while pending:
         node = pending.pop()
         content = node.get("content", {})
@@ -41,6 +42,10 @@ def status_layout(home: Path) -> dict:
             has_status = True
         if content.get("mod") == "spaces":
             content["mod"] = "tui-spaces"
+        if node.get("id") == "agents" and content.get("mod") in ("agents", "workspace-workers"):
+            agents = content
+        if node.get("id") == "work":
+            work = node
         if node.get("id") == "work-body":
             node["padding"] = 4
         if content.get("tab") == "active":
@@ -51,6 +56,23 @@ def status_layout(home: Path) -> dict:
         pending.extend(node.get("children", []))
     if not has_status:
         raise ValueError("Herdr App layout has no compatible status block; leaving configuration unchanged")
+    if agents is not None and work is not None:
+        for index, child in enumerate(work.get("children", [])):
+            if child.get("id") == "work-body":
+                work["children"][index] = {
+                    "id": "workspace-view", "type": "stack", "active": "work-body",
+                    "children": [child, {
+                        "id": "selected-worker", "type": "block", "content": {"agent": "focused"},
+                    }],
+                }
+                agents["mod"] = "workspace-workers"
+                break
+            if child.get("id") == "workspace-view" and any(
+                item.get("id") == "selected-worker" and item.get("content") == {"agent": "focused"}
+                for item in child.get("children", [])
+            ):
+                agents["mod"] = "workspace-workers"
+                break
     return layout
 
 
