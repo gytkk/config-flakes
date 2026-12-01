@@ -20,7 +20,7 @@ function profile(name: string) {
 }
 
 describe("specialist profiles", () => {
-  test.each(["researcher", "reviewer"])("installs %s without conflicting role overrides", (name: string) => {
+  test.each(["researcher", "reviewer", "proposer", "panel-reviewer"])("installs %s without conflicting role overrides", (name: string) => {
     const { fields, tools } = profile(name);
     expect(read("default.nix")).toContain(`".pi/agent/agents/${name}.md".source = mkSymlink "agents/${name}.md";`);
     expect(fields.name).toBe(name);
@@ -38,6 +38,11 @@ describe("specialist profiles", () => {
     expect(tools).not.toContain("subagent");
     expect(settings.subagents.agentOverrides[name].tools).toBeUndefined();
     expect(settings.subagents.agentOverrides[name].systemPrompt).toBeUndefined();
+  });
+
+  test.each(["proposer", "panel-reviewer"])("%s pins Sol and exposes only inspection and escalation", name => {
+    expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.2-sol");
+    expect(profile(name).tools).toEqual(["read", "grep", "find", "ls", "contact_supervisor"]);
   });
 
   test("research tools have an explicitly loaded provider and activation tool", () => {

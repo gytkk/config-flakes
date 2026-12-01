@@ -59,7 +59,7 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
     }
     const agent = join(root, "agent");
     mkdirSync(join(agent, "agents"), { recursive: true });
-    for (const role of ["worker", "reviewer"]) {
+    for (const role of ["worker", "reviewer", "proposer", "panel-reviewer"]) {
       cpSync(fileURLToPath(new URL(`../agents/${role}.md`, import.meta.url)), join(agent, `agents/${role}.md`));
     }
     mkdirSync(join(agent, "extensions/subagent"), { recursive: true });
@@ -86,6 +86,13 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
       import registerRuntime from './package/src/runs/shared/subagent-prompt-runtime.js';
       const discovery = discoverAgents(process.cwd(), 'user', undefined, { globalNpmRoot: process.cwd() + '/empty-npm' });
       assert.deepEqual(discovery.agentDiagnostics, []);
+      for (const name of ['proposer', 'panel-reviewer']) {
+        const role = discovery.agents.find(a => a.name === name);
+        assert.equal(role.source, 'user');
+        assert.equal(role.model, 'openai/gpt-6.2-sol');
+        assert.equal(role.acceptanceRole, 'read-only');
+        assert.deepEqual(role.tools, ['read', 'grep', 'find', 'ls', 'contact_supervisor']);
+      }
       const worker = discovery.agents.find(a => a.name === 'worker');
       assert.equal(worker.source, 'user');
       assert.equal(worker.acceptanceRole, 'writer');

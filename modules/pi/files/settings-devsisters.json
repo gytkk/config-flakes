@@ -15,7 +15,8 @@
       "enforce": true,
       "strict": true,
       "allow": [
-        "claude-sdk/*"
+        "claude-sdk/*",
+        "anthropic/*"
       ]
     },
     "agentOverrides": {
@@ -37,6 +38,12 @@
       "worker": {
         "thinking": "high",
         "defaultContext": "fresh"
+      },
+      "proposer": {
+        "model": "claude-sdk/claude-opus-5-5"
+      },
+      "panel-reviewer": {
+        "model": "claude-sdk/claude-opus-5-5"
       },
       "reviewer": {
         "model": "claude-sdk/claude-opus-5-5",

@@ -248,6 +248,8 @@ in
         ".pi/agent/AGENTS.md".source = "${agentCoreOutput}/AGENTS.md";
         ".pi/agent/APPEND_SYSTEM.md".source = "${agentCoreOutput}/APPEND_SYSTEM.md";
         ".pi/agent/agents/researcher.md".source = mkSymlink "agents/researcher.md";
+        ".pi/agent/agents/proposer.md".source = mkSymlink "agents/proposer.md";
+        ".pi/agent/agents/panel-reviewer.md".source = mkSymlink "agents/panel-reviewer.md";
         ".pi/agent/agents/reviewer.md".source = mkSymlink "agents/reviewer.md";
         ".pi/agent/agents/worker.md".source = mkSymlink "agents/worker.md";
         ".pi/agent/interactive-shell.json".source = mkSymlink "files/interactive-shell.json";

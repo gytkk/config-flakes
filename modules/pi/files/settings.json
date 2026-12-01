@@ -45,6 +45,12 @@
         "thinking": "high",
         "defaultContext": "fresh"
       },
+      "proposer": {
+        "model": "openai/gpt-6.2-sol"
+      },
+      "panel-reviewer": {
+        "model": "openai/gpt-6.2-sol"
+      },
       "reviewer": {
         "model": "openai/gpt-6.2-astra",
         "thinking": "xhigh"

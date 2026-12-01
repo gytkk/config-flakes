@@ -37,7 +37,10 @@ test("Devsisters selects Opus through Claude SDK without changing package select
   expect([defaultProvider, defaultModel]).toEqual(["claude-sdk", "claude-opus-5-5"]);
   expect(packages).toEqual(settings.packages);
   expect(subagents.defaultModel).toBe("claude-sdk/claude-opus-5-5");
-  expect(subagents.modelScope).toEqual({ enforce: true, strict: true, allow: ["claude-sdk/*"] });
+  expect(subagents.modelScope).toEqual({ enforce: true, strict: true, allow: ["claude-sdk/*", "anthropic/*"] });
+  for (const name of ["proposer", "panel-reviewer"]) {
+    expect(subagents.agentOverrides[name].model).toBe("claude-sdk/claude-opus-5-5");
+  }
   for (const role of Object.values(subagents.agentOverrides) as { model?: string }[]) {
     if (role.model) expect(role.model).toMatch(/^claude-sdk\//);
   }

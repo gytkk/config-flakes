@@ -14,7 +14,6 @@
 
 - For a substantive implementation, identify one plausible way it could pass existing checks but fail the user's requirement. Run the smallest check that distinguishes that failure from correct behavior. Reuse an existing test if it exercises the case; add a regression test for an uncovered bug.
 - For UI changes, exercise the affected web, TUI, or CLI surface. When the intended check cannot run, use the closest available check and state what it leaves unverified. Distinguish observed behavior from inference, including when reporting a child's findings.
-- For a design that would be costly to reverse, suggest an independent review before implementation if an objection could change the decision. Only with explicit user authorization, give one fresh-context, read-only reviewer the requirement, proposed design, and relevant code. Ask for the strongest concrete objection, if any. Verify it before changing the plan.
 
 ## Tool use
 
@@ -28,6 +27,12 @@
 - When authoring Pi skills, use `writing-for-agents` for instruction design and the installed Pi package's skills documentation for format and discovery. In config-flakes, shared skill sources and selections belong in `agent-core/`; Pi packages, settings, extensions, and optional UI metadata belong in `modules/pi/`.
 
 ## Delegation and orchestration
+
+The following read-only steps have standing authorization in parent Pi sessions unless the user opts out. Keep routine questions, mechanical edits and session commands in the parent. Other delegation still requires authorization.
+
+- At the start of each substantive design or implementation task, before choosing an approach, run two fresh `proposer` children in parallel. Supply the same requirement, repository baseline and constraints to both. Ask one for the smallest viable design and the other for a materially different approach or evidence that none is warranted. Compare both completed proposals against a real caller or distinguishing check before proceeding; agreement is valid.
+- Before committing or reporting a substantive patch complete, give one fresh `panel-reviewer` the requirement, complete relevant diff (including new files), and check results. Verify findings in the parent. After correcting a confirmed defect, request at most one follow-up review; report unresolved findings.
+- Use the configured role models independently of the primary model. Require the selected launcher to support the read-only tool set and model routing. On a missing role, failed preflight or partial panel, report what is missing and ask before proceeding without it. These steps do not authorize child edits, automatic retries or nested launches.
 
 For authorized delegation from a parent session, use the launcher the user requested. If its preflight fails, report the blocker instead of switching. Otherwise, when no launcher was requested, use the first available route below:
 
