@@ -12,29 +12,29 @@
 }:
 
 let
-  version = "2.1.333";
+  version = "2.1.334";
 
   baseUrl = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases";
 
   platformMap = {
     "aarch64-darwin" = {
       suffix = "darwin-arm64";
-      hash = "sha256-9uboNxTLfXPGXiI14d9qAI9E5GaLPP7MHeqWMcgVnRI=";
+      hash = "sha256-mUAPUQaS5v984aW4FsLoitWsj2fkqsbfylfTrG9qEn0=";
     };
 
     "x86_64-darwin" = {
       suffix = "darwin-x64";
-      hash = "sha256-rynqQ5bQGhScasMDU/eSGmdoYVyRk/Ds6Jz0MjgzTQs=";
+      hash = "sha256-Q1VtZ9Z1WiIhkZVOpPdsgFmg85sYtiuA9VbaRpxICaE=";
     };
 
     "x86_64-linux" = {
       suffix = "linux-x64";
-      hash = "sha256-2LTrhbffVEpy1pB3kEjsXv9gwUdfAM3U9z0MRzY0lns=";
+      hash = "sha256-OPibWszgxljNAUWttTsnvNJvoEbwaNhY8t+YyfBGewU=";
     };
 
     "aarch64-linux" = {
       suffix = "linux-arm64";
-      hash = "sha256-mPu2ZFcSEHaGz/xYE7HPkEhhHr9bfcwv6EPOv5X/dbI=";
+      hash = "sha256-oVwArkP2FSXZggujt8cjCTIo3LXtJsEoXKl2D3yVrfk=";
     };
   };
 
