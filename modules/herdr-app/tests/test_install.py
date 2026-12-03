@@ -64,6 +64,11 @@ class InstallTests(unittest.TestCase):
         self.assertEqual([child["id"] for child in stack["children"]], ["work-body", "selected-worker"])
         self.assertEqual(nodes["selected-worker"]["content"], {"agent": "focused"})
         self.assertEqual(nodes["main"]["content"]["tab"], "active")
+        self.assertEqual(nodes["tabs"]["content"]["mod"], "sheet-tabs")
+        pane_header = nodes["main"]["content"]["pane"]["header"]
+        self.assertEqual(pane_header["content"]["mod"], "sheet-pane")
+        self.assertTrue(pane_header["program_background"])
+        self.assertEqual([child["id"] for child in nodes["sheet"]["children"]], ["main", "panel"])
         for slot, mod in {"agents": "workspace-workers", "spaces": "tui-spaces", "status": "tui-prefix"}.items():
             self.assertEqual(nodes[slot]["content"]["mod"], mod)
         self.assertIn("pi-editor", layout["link_handlers"])

@@ -85,7 +85,7 @@ In the desktop App, `Alt+k` / `Alt+j`, `Alt+Up` / `Alt+Down`, and `Alt+[` / `Alt
 
 For prefix-free pane splitting on macOS, the locally observed App `keys.json` binds `Cmd+d` to `pane.split:right` and `Cmd+Shift+d` to `pane.split:down`. These are App-side bindings, not TUI shortcuts or overrides in the repository's managed keys. The installer preserves existing bindings for these keys; it does not enforce their presence on another host or replace that host's shipped defaults. Check the App's own `keys.json` if they differ. The managed prefix alternatives remain `Ctrl+Space`, then `v` or `-`.
 
-This is not a TUI plugin migration. TUI copy/resize modes, pane renaming, and editing scrollback are not mapped to unrelated App actions. App files hot-reload; no `herdr server reload-config` is needed. The integration targets App 0.1.15's mod API.
+This is not a TUI plugin migration. TUI copy/resize modes, pane renaming, and editing scrollback are not mapped to unrelated App actions. App files hot-reload; no `herdr server reload-config` is needed. The managed layout follows the sheet layout introduced in App 0.1.19, using the default shipped with 0.1.20. Tabs and pane headers share the terminal surface. The bottom prefix line, numbered space rail, unread completion dots and inline worker selection are intentional differences.
 
 The desktop module owns the complete `settings.json` from [modules/herdr-app/files/settings.json](../herdr-app/files/settings.json). On macOS and native Linux, Home Manager installs an out-of-store symlink to that checkout file, and the shortcuts installer leaves it untouched. Edit the checkout file to change settings; Herdr hot-reloads it. On WSL, the installer writes the shared settings with `zoom` set to `1.0` instead of `0.9` to the Windows app's configuration directory on each Home Manager switch, backing up changed settings to `settings.json.home-manager.bak`. Windows-side edits are replaced on the next switch. The shared settings use a blue-teal terminal cursor (`#0891B2`) and set `minimum_contrast` to `3.0`. Herdr replaces terminal text below this contrast threshold with near-white or near-black, making Claude Code's submitted prompts readable on their dark background without replacing as many ANSI colors as a `4.5` threshold. This affects all desktop terminals, not only Claude; it is a correction threshold, not a guaranteed final contrast ratio. The app hot-reloads it, including existing text.
 
@@ -98,13 +98,14 @@ node --experimental-vm-modules --test modules/herdr-app/tests/*.test.mjs
 uv run --no-project python -B -m unittest discover -s modules/herdr-app/tests -p 'test_*.py'
 herdr-app check modules/herdr-app/files/mods/tui-prefix
 herdr-app check modules/herdr-app/files/mods/tui-spaces
+herdr-app check modules/herdr-app/files/mods/workspace-workers
 ```
 
 ### Desktop space completion indicators
 
-The personal `tui` layout replaces standard `spaces` blocks with [tui-spaces](../herdr-app/files/mods/tui-spaces/main.js). Each space shows a small blue circle on its right when at least one of its agents has an unread completed turn (`done`). The indicator uses the theme's ANSI blue in both expanded and compact sidebars. It aggregates individual agents rather than the space's priority status, so a blocked or working agent cannot hide another agent's completion. Machine-qualified space IDs keep local and remote spaces separate.
+The `tui` layout uses [tui-spaces](../herdr-app/files/mods/tui-spaces/main.js) for the Spaces section of the sheet sidebar. Each space shows a small blue circle on its right when at least one of its agents has an unread completed turn (`done`). The indicator uses the theme's ANSI blue in both expanded and compact sidebars. It aggregates individual agents rather than the space's priority status, so a blocked or working agent cannot hide another agent's completion. Machine-qualified space IDs keep local and remote spaces separate.
 
-Herdr owns read tracking: viewing an agent clears its `done` state; the circle remains until no unread completions remain in that space. This is not a history of all completed turns, nor an indicator for metadata-only subagent rows. The personal mod retains an Apache-2.0-licensed copy of App 0.1.15's Spaces implementation; review upstream changes when updating App versions.
+Herdr owns read tracking: viewing an agent clears its `done` state; the circle remains until no unread completions remain in that space. This is not a history of all completed turns, nor an indicator for metadata-only subagent rows. The personal Spaces and Agents lists are based on App 0.1.20's Apache-2.0-licensed `sheet-side` mod. Review both lists against the shipped sidebar when updating the layout.
 
 ### Pi file links in Herdr App
 

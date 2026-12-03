@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import vm from "node:vm";
 
-const source = await readFile(new URL("../files/mods/tui-spaces/main.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../files/mods/tui-spaces/spaces.js", import.meta.url), "utf8");
 
 async function fixture() {
   const state = { agents: [], nodes: new Map(), commands: [] };
@@ -35,7 +35,7 @@ async function fixture() {
       shared: () => null, setShared() {}, run: (command, args) => state.commands.push({ command, args }),
       openOverlay() {}, exec() {}, hc: async () => ({ code: 0, stdout: '{"machines":[]}' }),
       nextCommand: () => new Promise(resolve => { state.deliver = resolve; }),
-      theme() {}, watchFolder() {}, window() {}, layout() {},
+      checking: () => false, layoutOptions: () => ({}), theme() {}, watchFolder() {}, window() {}, layout() {},
     },
   };
   const context = vm.createContext({ localStorage: { getItem: () => null, setItem() {} } });
@@ -44,9 +44,8 @@ async function fixture() {
     for (const [key, value] of Object.entries(api[name])) this.setExport(key, value);
   }, { context }));
   await module.evaluate();
-  const view = new module.namespace.default();
   const cx = { notify() {}, timer: { every() {} }, spawn: fn => { void fn(cx); } };
-  view.init({}, cx);
+  const view = new module.namespace.SpaceList(cx, true);
   await setImmediate();
   view.ordered = () => state.rows;
   return { state, view, async command(name) {
@@ -54,7 +53,7 @@ async function fixture() {
     await setImmediate();
   }, draw(collapsed) {
     state.nodes.clear();
-    view.grouped({ ansi4: "#2864c8" }, collapsed);
+    view.rows({ ansi4: "#2864c8" }, collapsed, state.rows.map(r => r.w));
     return [...state.nodes.keys()].filter(id => id.startsWith("space-done-"));
   } };
 }
