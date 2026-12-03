@@ -89,6 +89,8 @@ local function run()
   vim.cmd.split(a_path)
   local a = vim.api.nvim_get_current_buf()
   vim.treesitter.start(a)
+  -- A headless editor has no UI driving Tree-sitter's redraw callbacks.
+  vim.cmd("redraw!")
   local highlighter = assert(vim.treesitter.highlighter.active[a])
   assert(vim.treesitter.get_captures_at_pos(a, 0, 0)[1].capture == "comment")
 
@@ -104,12 +106,15 @@ local function run()
   -- Check scope before yielding to native autoread file watchers.
   check_line(a, "local needle = 1")
   check_line(b, "-- old comment")
+  vim.cmd("redraw!")
   assert(vim.treesitter.highlighter.active[a] == highlighter, "Tree-sitter highlighter was rebuilt")
   assert(vim.treesitter.get_captures_at_pos(a, 0, 0)[1].capture == "keyword")
   assert(vim.wait(1000, function()
     return has_hint("local needle = 1") and vim.v.hlsearch == 0
   end), "reload did not update hints and clear search highlights")
-  assert(requests() == before + 1, "expected one hint request for the reload")
+  -- With no fallback hook, native reload sends two requests on 0.12 and one on 0.13.
+  local native_requests = vim.fn.has("nvim-0.13") == 1 and 1 or 2
+  assert(requests() == before + native_requests, "unexpected hint request count for the reload")
   assert(vim.fn.getreg("/") == "needle", "reload discarded the search pattern")
 
   write(a_path, "local needle = 2")

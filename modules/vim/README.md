@@ -1,6 +1,6 @@
 # Vim module
 
-This module configures the pinned Neovim 0.13 development build with LazyVim and personal Lua settings managed through Home Manager. It installs Neovim as the default editor and creates `vi` and `vim` aliases.
+This module configures the default Neovim package from the repository's pinned nixpkgs with LazyVim and personal Lua settings managed through Home Manager. It installs Neovim as the default editor and creates `vi` and `vim` aliases.
 
 ## Configuration
 
