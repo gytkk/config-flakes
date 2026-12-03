@@ -209,11 +209,11 @@ export default class Prefix extends View {
     const t = theme();
     if (!this.overlay) {
       const active = this.mode === "prefix";
-      const prefixAccent = mixColors(t.ansi3, "#ffb300", 0.55);
+      const prefixAccent = "#9b9282";
       const space = spaces().find(s => s.active);
       const bar = h_flex().id("tui-prefix-bar").track_focus(this.handle).size_full()
         .px(14).gap(16).items_center().overflow_hidden().border_t(1).border_color(active ? prefixAccent : t.border)
-        .bg(active ? mixColors(t.chrome, prefixAccent, 0.15) : t.chrome).font_family("JetBrains Mono").text_color(t.foreground).text_size(12)
+        .bg(active ? mixColors(t.chrome, prefixAccent, 0.35) : t.chrome).font_family("JetBrains Mono").text_color(t.foreground).text_size(12)
         .on_key_down((event, cx) => { this.key(event, cx); cx.notify(); });
       if (active) {
         const shortcut = (key, label) => h_flex().flex_none().gap(6).items_center()

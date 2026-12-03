@@ -61,7 +61,7 @@ Select the personal layout once with `herdr-app do layout.switch --name tui`. Th
 
 The bottom status line uses JetBrains Mono in both idle and prefix modes, with the existing heavier badge and key labels. Install that font on the desktop host for the intended typography; this setting does not change terminal text, other app panels, or picker dialogs.
 
-While prefix mode is active, the status line uses golden amber: the current theme's ANSI yellow/ochre mixed 55% toward `#ffb300`. This amber anchor keeps the highlight visibly golden rather than brown even in themes with dark ochre. The bar blends 15% of that accent into the normal chrome color; the compact `PREFIX` badge selects black or white text for contrast. The default Paper theme gives a `#cd8c00` badge with black text and a `#ece2ca` bar. Colors return to normal on exit; the theme's ochre and chrome still influence the active colors.
+In prefix mode, the `PREFIX` badge and top border use a muted U9-style beige (`#9b9282`). The bar blends 35% beige into the theme's chrome color and returns to the normal chrome color on exit.
 
 | After `Ctrl+Space` | Action |
 | --- | --- |
