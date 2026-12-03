@@ -37,7 +37,7 @@ The following read-only steps have standing authorization in parent Pi sessions 
 For authorized delegation from a parent session, use the launcher the user requested. If its preflight fails, report the blocker instead of switching. Otherwise, when no launcher was requested, use the first available route below:
 
 1. **jari chat tab:** When `JARI_TAB_ID` is nonempty, confirm that `jari orch list` succeeds for this tab and read `jari skill show orchestration`. Use `jari orch start` to create a new worker for each delegated task, including same-agent tasks. Follow the installed guide for dispatch and next-turn reports.
-2. **Herdr terminal:** When `HC_TERMINAL_ID` is nonempty and `PI_SUBAGENT_CHILD` is not `1`, run `hc get "$HC_TERMINAL_ID"` and confirm the current terminal is live. Follow `hc --skill` and use `hc` as the sole launcher. Use `hc wait --children` only from the parent terminal; elsewhere, wait by worker ID.
+2. **Herdr terminal:** When `HC_TERMINAL_ID` is nonempty and `PI_SUBAGENT_CHILD` is not `1`, run `hc get "$HC_TERMINAL_ID"` and confirm the current terminal is live. Follow `hc --skill` and use `hc` as the sole launcher. Use `hc wait --children` only from the parent terminal; elsewhere, wait by worker ID. Record each worker ID at launch. Once you have collected its result or failure details and need no further interaction, run `hc kill <id>` if it is still live, then `hc rm <id>`. Apply the same cleanup on cancellation or partial launch failure. Before your final reply, confirm removal of every worker you started for this task or report the IDs you could not remove and why. Leave other terminals untouched.
 3. **Other sessions:** Use Pi's native subagent tool.
 
 The following worker constraints apply to every launcher:
