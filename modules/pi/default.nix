@@ -110,6 +110,48 @@ let
       builtins.fromJSON (builtins.readFile cfg.settingsFile) // { packages = extensionPackages; }
     )
   );
+  subagentSettings = (builtins.fromJSON (builtins.readFile cfg.settingsFile)).subagents;
+  # hc starts a role as an interactive Pi session and reads neither the subagent profile nor its settings, so the
+  # template command carries the role's model and tools. PI_SUBAGENT_CHILD turns off the parent-only extensions and
+  # keeps the session from taking the hc route for its own delegation.
+  hcTemplate =
+    name:
+    let
+      sections = lib.splitString "\n---\n" (builtins.readFile (./agents + "/${name}.md"));
+      fields = lib.listToAttrs (
+        map (
+          line:
+          let
+            parts = lib.splitString ": " line;
+          in
+          lib.nameValuePair (lib.head parts) (lib.concatStringsSep ": " (lib.tail parts))
+        ) (lib.tail (lib.splitString "\n" (lib.head sections)))
+      );
+      override = subagentSettings.agentOverrides.${name} or { };
+      # contact_supervisor belongs to native subagent runs; an hc child has no supervisor channel.
+      tools = lib.remove "contact_supervisor" (override.tools or (lib.splitString ", " fields.tools));
+    in
+    ''
+      ---
+      name: ${name}
+      description: ${fields.description}
+      command: PI_SUBAGENT_CHILD=1 pi --model ${
+        lib.escapeShellArg (override.model or subagentSettings.defaultModel)
+      } --thinking ${
+        lib.escapeShellArg (override.thinking or subagentSettings.defaultThinking)
+      } --tools ${lib.escapeShellArg (lib.concatStringsSep "," tools)} --no-skills
+      ---
+
+      ${lib.trim (lib.concatStringsSep "\n---\n" (lib.tail sections))}
+
+      You are a child session: the standing proposer and reviewer steps apply to the parent, so start no agents. You have no shell and cannot run `hc send`. Put the complete result in your final reply; the parent reads it from this terminal.
+    '';
+  hcTemplates = lib.listToAttrs (
+    map (name: lib.nameValuePair "herdr-core/templates/${name}.md" { text = hcTemplate name; }) [
+      "proposer"
+      "panel-reviewer"
+    ]
+  );
   # Nix supplies binaries; Lens must not install servers or analysis tools.
   sessionVariables = {
     PI_LENS_DISABLE_LSP_INSTALL = "1";
@@ -211,6 +253,8 @@ in
     ];
 
     home.sessionVariables = sessionVariables;
+
+    xdg.configFile = hcTemplates;
 
     home.file =
       extensionFiles

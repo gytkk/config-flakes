@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { settings } from "./module-config";
+import { moduleConfig, settings } from "./module-config";
 
 const moduleRoot = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, moduleRoot), "utf8");
@@ -43,6 +43,25 @@ describe("specialist profiles", () => {
   test.each(["proposer", "panel-reviewer"])("%s pins Sol and exposes only inspection and escalation", name => {
     expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.2-sol");
     expect(profile(name).tools).toEqual(["read", "grep", "find", "ls", "contact_supervisor"]);
+  });
+
+  test.each([
+    ["enabled", "proposer", "openai/gpt-6.2-sol"],
+    ["enabled", "panel-reviewer", "openai/gpt-6.2-sol"],
+    ["devsisters", "proposer", "anthropic/claude-opus-5-5"],
+    ["devsisters", "panel-reviewer", "anthropic/claude-opus-5-5"],
+  ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model) => {
+    const template = moduleConfig[environment].hcTemplates[`herdr-core/templates/${name}.md`];
+    const { fields, body } = profile(name);
+    expect(template.split("\n").slice(0, 5)).toEqual([
+      "---",
+      `name: ${name}`,
+      `description: ${fields.description}`,
+      `command: PI_SUBAGENT_CHILD=1 pi --model ${model} --thinking high --tools read,grep,find,ls --no-skills`,
+      "---",
+    ]);
+    expect(template).toContain(body.trim());
+    expect(template).toContain("cannot run `hc send`");
   });
 
   test("research tools have an explicitly loaded provider and activation tool", () => {

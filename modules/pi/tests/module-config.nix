@@ -73,6 +73,7 @@ let
       extensionSources = lib.mapAttrs (_: file: file.source) (
         lib.filterAttrs (name: _: lib.hasPrefix ".pi/agent/extensions/" name) config.home.file
       );
+      hcTemplates = lib.mapAttrs (_: file: file.text) config.xdg.configFile;
       activation = {
         inherit (config.home.activation.piSettings) before after;
       };
