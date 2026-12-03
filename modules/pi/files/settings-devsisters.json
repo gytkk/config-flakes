@@ -14,7 +14,7 @@
     "modelScope": {
       "enforce": true,
       "strict": true,
-      "allow": ["claude-sdk/*", "anthropic/*"]
+      "allow": ["claude-sdk/*", "anthropic/*", "openai/*"]
     },
     "agentOverrides": {
       "scout": {
