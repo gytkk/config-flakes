@@ -247,7 +247,7 @@ export class AgentList {
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
     const pic = appIcon(k.program, 14, t);
-    return h_flex().id(`helper-${parent}-${k.address}`).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
+    return h_flex().id(`helper-${parent}-${k.address}`).h(26).pl(15).pr(8).rounded(7).flex_none().items_center()
       .when(k.address === shown, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
       .on_click(() => listed.has(k.address) ? this.showPane({ terminal: k.address }) : this.showWorker(k.address))
       .children(lines.map(line => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
