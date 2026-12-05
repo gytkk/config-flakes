@@ -59,7 +59,7 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 | herdr | 0.9.5 |
 | herdr-core | 0.1.23 |
 | hindsight-cli | 1.2.3 |
-| notion-cli | 0.23.35 |
+| notion-cli | 0.23.36 |
 | pantry | main-69de978b5555 |
 | pi | 1.8.0 |
 
