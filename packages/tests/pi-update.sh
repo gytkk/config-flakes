@@ -9,11 +9,11 @@ export FIXTURE_SOURCE="$TEST_ROOT/source"
 export FIXTURE_TAG="v99.1.2"
 export FIXTURE_DOWNLOAD_FAILURE="0"
 mkdir -p "$APP_DIR" "$TEST_ROOT/bin" "$FIXTURE_SOURCE/nix" "$FIXTURE_SOURCE/packages/coding-agent/install-lock"
-cp "$SOURCE_ROOT/apps/pi/"{update.sh,patches.nix,herdr-file-links.patch,message-renderer-wrappers.patch,image-paste-labels.patch} "$APP_DIR/"
+cp "$SOURCE_ROOT/apps/pi/"{update.sh,patches.nix,herdr-file-links.patch,message-renderer-wrappers.patch,image-paste-labels.patch,question-status.patch} "$APP_DIR/"
 mkdir -p "$TEST_ROOT/scripts" "$FIXTURE_SOURCE/packages/coding-agent/src/utils"
 cp "$SOURCE_ROOT/scripts/check-nix-patches.sh" "$TEST_ROOT/scripts/"
 # Populate old-side contexts; rendering behavior has separate runtime suites.
-for patch in herdr-file-links.patch message-renderer-wrappers.patch image-paste-labels.patch; do
+for patch in herdr-file-links.patch message-renderer-wrappers.patch image-paste-labels.patch question-status.patch; do
 uv run --no-project python - "$APP_DIR/$patch" "$FIXTURE_SOURCE" <<'PY'
 import pathlib
 import re

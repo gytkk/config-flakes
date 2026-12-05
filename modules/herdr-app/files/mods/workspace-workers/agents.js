@@ -58,7 +58,11 @@ function appIcon(program, size, t) {
     : image(program.icon).size(size).flex_none();
 }
 
-function mark(t, status, compact = false) {
+function mark(t, status, compact = false, report) {
+  if (status === "blocked" && report?.app === "pi" && report.kind === "question") {
+    return h_flex().w(14).flex_none().items_center().justify_center().tooltip("Waiting for an answer")
+      .child(div().size(7).rounded_full().bg("#f28c28").loop("opacity", { from: 1, to: 0.3, period: 1000 }));
+  }
   if (status === "blocked") return h_flex().h(18).px(compact ? 4 : 6).flex_none().items_center().justify_center().rounded(5)
     .bg(t.blocked + "26").text_color(t.blocked).text_size(10.5).font_semibold().child(compact ? "!" : "Needs you");
   const slot = h_flex().w(14).flex_none().items_center().justify_center();
@@ -230,7 +234,7 @@ export class AgentList {
           })
           .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
       .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration)))
-      .child(mark(t, a.status, byPriority && !a.pinned));
+      .child(mark(t, a.status, byPriority && !a.pinned, a.report));
   }
 
   showWorker(addr) {
@@ -255,7 +259,7 @@ export class AgentList {
         .when(line === "└" || line === "├", el => el.border_b(1.5).rounded_bl(6))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().min_w(0).truncate().text_color(k.address === shown ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
-      .child(mark(t, status, byPriority));
+      .child(mark(t, status, byPriority, k.report));
   }
 
   rows(t, rail) {
@@ -267,7 +271,9 @@ export class AgentList {
       run("layout.select", { stack: "workspace-view", child: "work-body" });
     }
     if (this.persist) this.restorePins(all);
-    const list = agents().map(agent => {
+    const reports = new Map(all.map(k => [k.address, k.report]));
+    const list = agents().map(info => {
+      const agent = { ...info, report: reports.get(info.address) };
       const request = this.pendingPins.get(agent.address);
       if (!request?.visible) return agent;
       if (request.accepted && agent.pinned === request.pinned) {
@@ -312,7 +318,7 @@ export class AgentList {
       .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
       .tooltip(`${a.space_name} · ${a.tab_name}`).on_click(() => this.showPane({ pane: a.pane }))
       .child(h_flex().flex_1().min_w(0).justify_end().child(appIcon(a.program, 15, t) ?? div().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1))))
-      .child(mark(t, a.status, true))));
+      .child(mark(t, a.status, true, a.report))));
 
     const titles = labelsFor(ordered.map(({ agent }) => agent));
     const shown = focused()?.agent;

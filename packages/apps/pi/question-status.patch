@@ -1,0 +1,19 @@
+--- a/packages/coding-agent/src/core/extensions/wrapper.ts
++++ b/packages/coding-agent/src/core/extensions/wrapper.ts
+@@ -18,3 +18,13 @@ export function wrapRegisteredTool(registeredTool: RegisteredTool, runner: ExtensionRunner): AgentTool {
+-	return wrapToolDefinition(registeredTool.definition, (toolCallId, signal) =>
+-		runner.createToolContext(toolCallId, signal),
+-	);
++	return wrapToolDefinition(registeredTool.definition, (toolCallId, signal) => {
++		const ctx = runner.createToolContext(toolCallId, signal);
++		if (registeredTool.definition.name === "ask_user_question" && ctx.mode === "tui") {
++			// The questionnaire opens a custom dialog without setting its native blocked status.
++			const ui = ctx.ui;
++			const custom: typeof ui.custom = (factory, options) => ui.custom(factory, {
++				blocked: { kind: "question", message: "Waiting for an answer" },
++				...options,
++			});
++			Object.defineProperty(ctx, "ui", { value: { ...ui, custom } });
++		}
++		return ctx;
++	});

@@ -101,6 +101,8 @@ herdr-app check modules/herdr-app/files/mods/tui-spaces
 herdr-app check modules/herdr-app/files/mods/workspace-workers
 ```
 
+In the managed `tui` Agents list, a blinking orange dot means Pi is waiting for an answer. Answering or cancelling a structured question restores the normal status indicator. Other blocked states keep the "Needs you" badge. Apply Home Manager and restart Pi to pick up structured-question reporting.
+
 ### Desktop space completion indicators
 
 The `tui` layout uses [tui-spaces](../herdr-app/files/mods/tui-spaces/main.js) for the Spaces section of the sheet sidebar. Each space shows a small blue circle on its right when at least one of its agents has an unread completed turn (`done`). The indicator uses the theme's ANSI blue in both expanded and compact sidebars. It aggregates individual agents rather than the space's priority status, so a blocked or working agent cannot hide another agent's completion. Machine-qualified space IDs keep local and remote spaces separate.
