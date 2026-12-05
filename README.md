@@ -120,6 +120,8 @@ The [Hunk module](modules/hunk/README.md) installs `theme = "auto"` in the user 
 
 On `pylv-onyx`, DankMaterialShell comes from the `dms` input, while the login screen uses nixpkgs' `services.displayManager.dms-greeter` module with niri in [the host configuration](systems/hosts/pylv-onyx/configuration.nix). The niri package uses the `niri` input's own pinned package set to keep its library dependencies compatible.
 
+On `pylv-onyx` and `pylv-sepia`, Docker Engine starts at boot and includes the `docker compose` command. From the directory containing your Compose file, run `sudo docker compose up -d`. Set `restart: unless-stopped` on services that should return after a reboot unless you stopped them explicitly. Sepia's existing Ghost service continues to use Podman.
+
 The [Onyx Home Manager profile](systems/base/pylv/onyx.nix) installs KiCad for PCB design and FreeCAD for mechanical CAD. Apply the configuration on Onyx with `sudo nixos-rebuild switch --flake .#pylv-onyx` from this checkout.
 
 New Darwin environments leave [Claude session mining](modules/claude-session-mining/README.md) disabled. The two existing Mac entries select `systems/base/devsisters/session-mining.nix` in `systems/inventory.nix`; that fragment requires the external `gytkk-space` runner checkout. [Home Manager installation compatibility](systems/base/compat/README.md) is imported separately from common package and application defaults.
