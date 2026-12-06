@@ -60,6 +60,7 @@ in
   modules = {
     # jari owns the agent CLIs and keeps rewriting their settings under ~/.claude and ~/.codex.
     agentSessionRecord.enable = lib.mkForce false;
+    antigravity.enable = lib.mkForce false;
     claude.enable = lib.mkForce false;
     codex.enable = lib.mkForce false;
     herdr.enable = lib.mkForce false;

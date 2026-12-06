@@ -209,6 +209,10 @@ Codex, Claude, and Pi share the `openai-decisions` skill through agent-core for 
 
 Pi uses the official upstream Nix package definition, the generated `one-half-light` theme, and the `openai` provider's ChatGPT login. Home Manager synchronizes common settings into a device-local writable file, keeping installation IDs out of the checkout. Its CodexBar-backed usage extension provides `/usage` and a footer status showing the Codex or Claude weekly quota for the selected model's provider. See the [Pi module README](modules/pi/README.md) for authentication, native MCP integration, background shell tasks, on-demand web and subagent tools, pinned extensions, and verification steps.
 
+### Antigravity
+
+The [Antigravity module](modules/antigravity/README.md) installs the generated global instructions from `agent-core/` to `~/.gemini/AGENTS.md` and merges the default CLI model (`Gemini 4 Carbon (High)`) into `~/.gemini/antigravity-cli/settings.json` during Home Manager activation while preserving user-local settings such as permissions and trusted workspaces. Its adapter directs active subagent delegation (`flash` by default on `invoke_subagent` and `run_workflow`, `Gemini 4 Neon` on `/swarm` workers). Shared skills are discovered natively from `~/.agents/skills`.
+
 ### Cloudflare CLI
 
 The common Home Manager profile installs Cloudflare's [`cf` CLI](https://developers.cloudflare.com/cf/get-started/) directly from the root nixpkgs input, with its version pinned by the root `flake.lock`. It provides `cf` and `cloudflare` with a Nix-managed Node.js runtime. Wrangler and the Codex/Pi Cloudflare MCP registrations are replaced by this CLI; Claude activation removes the legacy user-scope `cloudflare` MCP registration. Restart the agents after applying the configuration.

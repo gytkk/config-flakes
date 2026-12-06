@@ -103,6 +103,11 @@ runtime = "pi"
 output = "APPEND_SYSTEM.md"
 sources = ["rules/OPERATING.md"]
 
+[[documents]]
+runtime = "antigravity"
+output = "AGENTS.md"
+sources = ["rules/OPERATING.md", "rules/AGENTS.md", "rules/PROSE.md", "rules/DELEGATION.md", "adapters/antigravity.md"]
+
 [runtimes.codex]
 skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "devils-advocate", "diagnosing-bugs", "domain-modeling", "grilling", "parallel-research-merge", "prototype", "repeated-work-analyzer", "research", "resolving-merge-conflicts", "tdd", "theme-template-authoring", "openai-decisions", "user-friction-review", "wizard", "writing-for-agents"]
 skill_output = "skills"
@@ -113,4 +118,8 @@ skill_output = "skills"
 
 [runtimes.pi]
 skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "devils-advocate", "diagnosing-bugs", "domain-modeling", "grilling", "parallel-research-merge", "pi-agent", "prototype", "repeated-work-analyzer", "research", "resolving-merge-conflicts", "tdd", "theme-template-authoring", "user-friction-review", "wizard", "writing-for-agents"]
+skill_output = "skills"
+
+[runtimes.antigravity]
+skills = []
 skill_output = "skills"

@@ -8,6 +8,7 @@ assert builtins.elem runtime [
   "codex"
   "claude"
   "pi"
+  "antigravity"
 ];
 pkgs.runCommand "agent-core-${runtime}"
   (

@@ -38,6 +38,7 @@ in
     ../../modules/agent-skills
     ../../modules/agent-session-record
     ../../modules/aerospace
+    ../../modules/antigravity
     ../../modules/claude
     ../../modules/codex
     ../../modules/ghostty
@@ -68,6 +69,7 @@ in
     modules = {
       agentSessionRecord.enable = lib.mkDefault true;
       aerospace.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
+      antigravity.enable = lib.mkDefault true;
       claude.enable = lib.mkDefault true;
       codex.enable = lib.mkDefault true;
       ghostty.enable = lib.mkDefault true;

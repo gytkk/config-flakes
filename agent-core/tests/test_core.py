@@ -87,11 +87,12 @@ def test_task_contracts_preserve_operating_rules_and_reference_packaging(
     assert b"a required check not yet run" in instructions
 
     reference = PurePosixPath("skills/parallel-research-merge/references/contracts.md")
-    assert files[reference] == (
-        core.resource_root() / "skills/parallel-research-merge/references/contracts.md"
-    ).read_bytes()
-    assert b"## Investigation branch" in files[reference]
-    assert b"## Implementation branch" in files[reference]
+    if "parallel-research-merge" in core._load_manifest()["runtimes"][runtime]["skills"]:
+        assert files[reference] == (
+            core.resource_root() / "skills/parallel-research-merge/references/contracts.md"
+        ).read_bytes()
+        assert b"## Investigation branch" in files[reference]
+        assert b"## Implementation branch" in files[reference]
 
 
 def test_codex_includes_runtime_model_routing() -> None:
@@ -99,6 +100,23 @@ def test_codex_includes_runtime_model_routing() -> None:
     assert b"# Delegated execution" in codex_instructions
     assert b"`gpt-6-astra`" in codex_instructions
     assert b"native `spawn_agent`" in codex_instructions
+
+
+def test_antigravity_materializes_agents_md_within_size_limit_and_routing() -> None:
+    files = core.materialize("antigravity")
+    assert set(files) == {
+        PurePosixPath(".agent-core-generated"),
+        PurePosixPath("AGENTS.md"),
+    }
+    instructions = files[PurePosixPath("AGENTS.md")]
+    assert len(instructions) <= 24_000
+    assert b"# Delegated execution" in instructions
+    assert b"Gemini 4 Carbon (High)" in instructions
+    assert b"Gemini 4 Neon" in instructions
+    assert b"`flash`" in instructions
+    assert b"`flash_lite`" in instructions
+    assert b"`pro`" in instructions
+    assert b"`invoke_subagent`" in instructions
 
 
 @pytest.mark.parametrize(

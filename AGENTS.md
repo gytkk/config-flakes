@@ -134,6 +134,7 @@ This table lists selected modules, with paths relative to the repository root. S
 | Module       | Purpose             | Key Files                                           | Mutable |
 | ------------ | ------------------- | --------------------------------------------------- | ------- |
 | `modules/nixos/` | NixOS common config | `modules/nixos/baseline.nix`, `modules/nixos/remote-access.nix`, `modules/nixos/user.nix` | NO |
+| `modules/antigravity/` | Google Antigravity | `modules/antigravity/default.nix`, `modules/antigravity/files/sync-settings.sh` | 부분적 |
 | `modules/claude/` | Claude Code | `modules/claude/files/settings.json` | 부분적 |
 | `modules/codex/` | OpenAI Codex CLI | `modules/codex/files/config.toml` | 부분적 |
 | `modules/ghostty/` | Ghostty terminal | `modules/ghostty/files/config`, `themes/exports/ghostty` | NO |
@@ -167,8 +168,9 @@ AI 코딩 에이전트 설정을 변경할 때 공통 지침, runtime adapter, s
 
 - `agent-core/rules/`는 공통 지침, `agent-core/adapters/`는 runtime별 지침, `agent-core/skills/`는 로컬 skill과 전환 중인 legacy source를 관리한다. `agent-core/manifest.toml`이 문서 조합, 로컬 및 외부 skill source와 설치 target을 정의한다.
 - Skill은 필요한 capability를 runtime 중립적으로 표현한다. Runtime tool, SDK, metadata, plugin 설정은 대응 module이 소유하며, runtime module에 shared skill 복사본이나 별도 selection logic을 추가하지 않는다.
-- Nix module은 Claude/Codex/Pi의 생성 지침을 설치한다. [Agent skills module](modules/agent-skills/README.md)은 Codex/Pi가 공유하는 로컬 skill을 개별 디렉터리 링크로 설치한다. 외부 skill과 Claude 사본은 pinned Skills CLI로 설치한다. 기존 호스트의 첫 전환 전에는 설치 소유권 인계 절차를 확인한다. 모든 host의 discovery를 검증하기 전에는 legacy renderer와 vendored source를 정리하지 않는다.
+- Nix module은 Antigravity/Claude/Codex/Pi의 생성 지침을 설치한다. [Agent skills module](modules/agent-skills/README.md)은 Codex/Pi가 공유하는 로컬 skill을 개별 디렉터리 링크로 설치한다. 외부 skill과 Claude 사본은 pinned Skills CLI로 설치한다. 기존 호스트의 첫 전환 전에는 설치 소유권 인계 절차를 확인한다. 모든 host의 discovery를 검증하기 전에는 legacy renderer와 vendored source를 정리하지 않는다.
 
+- **Antigravity** (`modules/antigravity/`): 전역 `AGENTS.md`는 `~/.gemini/AGENTS.md`에 agent-core output을 설치하고, activation이 `~/.gemini/antigravity-cli/settings.json`에 `model` 기본값(`Gemini 4 Carbon (High)`)만 병합한다. 세부 위임 정책과 적용 절차는 [Antigravity README](modules/antigravity/README.md)에서 확인한다.
 - **Claude Code** (`modules/claude/`): `gytkk` marketplace의 원본은 `modules/claude/marketplace/`다. 공통 prompt는 agent-core output을 사용하고 shared skill은 CLI global copy로 설치한다. Plugin과 marketplace 목록은 [Claude README](modules/claude/README.md)에서 확인한다.
 - **Codex CLI** (`modules/codex/`): 기본 설정은 `files/config.toml`에서 관리하고 최종 instruction은 agent-core output을 사용한다. Skill은 Pi와 `~/.agents/skills`를 공유한다.
 - **Pi** (`modules/pi/`): Settings와 extension은 module에서 관리하고 최종 instruction은 agent-core output을 사용한다. Skill은 Codex와 native pool을 공유한다.

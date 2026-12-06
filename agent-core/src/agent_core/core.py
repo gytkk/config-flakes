@@ -11,7 +11,7 @@ import tomllib
 from .validation import ValidationError, _expect_keys
 from .source_validation import validate_sources
 
-RUNTIMES = ("codex", "claude", "pi")
+RUNTIMES = ("codex", "claude", "pi", "antigravity")
 _SOURCE_ROOT = Path(__file__).resolve().parents[2]
 _PACKAGED_ROOT = Path(__file__).resolve().parent / "resources"
 _FRONTMATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)

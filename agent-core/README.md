@@ -63,7 +63,7 @@ Hunk의 `hunk-review`는 `modem-dev/hunk`의 `.agents/skills/hunk-review`에서 
 
 ### Runtime module
 
-`modules/claude`, `modules/codex`, `modules/pi`는 다음을 소유한다.
+`modules/antigravity`, `modules/claude`, `modules/codex`, `modules/pi`는 다음을 소유한다.
 
 - Runtime package 또는 user-managed runtime의 host integration
 - Renderer의 지침 문서를 실제 runtime 경로에 설치하는 선언
@@ -82,9 +82,9 @@ agent-core source
         ↓ materialize
 runtime별 immutable output tree
         ↓ install
-modules/claude | modules/codex | modules/pi
+modules/antigravity | modules/claude | modules/codex | modules/pi
         ↓
-~/.claude | ~/.codex | ~/.pi
+~/.gemini | ~/.claude | ~/.codex | ~/.pi
 ```
 
 허용하는 의존성은 다음과 같다.
@@ -177,6 +177,14 @@ Pi는 operating invariant를 `APPEND_SYSTEM.md`로 분리한다. `AGENTS.md`에�
 
 [Pi adapter의 검증 지침](adapters/pi.md#verification-evidence)에 따라 Pi는 주요 구현 변경에서 기존 검사를 통과해도 사용자 요구를 충족하지 못할 수 있는 사례를 골라 직접 확인한다. Pi는 주요 설계나 구현을 시작할 때 읽기 전용 proposer 둘의 제안을 비교하고, 구현을 마치면 별도의 읽기 전용 panel-reviewer에게 변경 사항을 검토하도록 한다. 사용자가 원하지 않으면 이 절차를 생략한다.
 
+### Antigravity
+
+```text
+AGENTS.md
+```
+
+`AGENTS.md`는 공통 operating rule, 공통 agent rule, prose rule, 공통 위임 계약, Antigravity adapter 순서로 생성하며 Antigravity의 24,000-byte 파일 크기 제한 안에 맞춘다. Legacy skill tree는 생성하지 않고 Antigravity CLI가 `~/.agents/skills`의 공유 pool을 직접 발견한다. Home Manager 모듈은 생성된 `~/.gemini/AGENTS.md` 설치와 `~/.gemini/antigravity-cli/settings.json`의 `model` 기본값 병합을 소유한다.
+
 ## Nix 연결
 
 `agent-core/nix/package.nix`는 wheel에 manifest와 canonical resource를 포함한 Python application을 만든다. `agent-core/nix/render.nix`는 runtime 이름을 받아 build derivation 안에서 renderer를 실행한다.
@@ -192,7 +200,7 @@ checks.<system>.agent-core
 checks.<system>.agent-core-renders
 ```
 
-Runtime module은 `render.nix`가 만든 immutable tree에서 필요한 파일을 설치한다. `checks.<system>.agent-core-renders`는 세 runtime final output의 recursive golden hash와 Home Manager/NixOS source wiring을 검증한다. Nix evaluation과 renderer는 홈 디렉터리, checkout 밖의 mutable state, runtime state를 읽지 않는다.
+Runtime module은 `render.nix`가 만든 immutable tree에서 필요한 파일을 설치한다. `checks.<system>.agent-core-renders`는 지원 runtime final output의 recursive golden hash와 Home Manager/NixOS source wiring을 검증한다. Nix evaluation과 renderer는 홈 디렉터리, checkout 밖의 mutable state, runtime state를 읽지 않는다.
 
 ## Skill 설치와 복구
 
@@ -276,7 +284,7 @@ Golden hash는 intentional output 변경을 검토한 뒤에만 갱신한다. Ha
 ## 완료 조건
 
 - 공통 rule, adapter, 로컬 skill과 외부 source 선언의 canonical source가 `agent-core/` 한 곳에 있다.
-- Python renderer 하나가 manifest에서 세 runtime output을 생성한다.
+- Python renderer 하나가 manifest에서 지원 runtime output을 생성한다.
 - Runtime module에 독자적인 merge logic이나 shared skill 복사본이 없다.
 - Pi의 system append 분리가 유지된다.
 - Nix module은 지침과 extension을 설치하며 CLI가 skill 배치를 소유한다.

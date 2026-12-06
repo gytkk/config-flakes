@@ -26,6 +26,10 @@ let
         outputHash = hashFor "pi";
         runtime = "pi";
       };
+      antigravity = render {
+        outputHash = hashFor "antigravity";
+        runtime = "antigravity";
+      };
     };
   agentCoreOutputs = builtins.mapAttrs (_: systemPkgs: mkAgentCoreOutputs systemPkgs false) pkgs;
   agentCoreGoldenOutputs = builtins.mapAttrs (_: systemPkgs: mkAgentCoreOutputs systemPkgs true) pkgs;
@@ -49,6 +53,8 @@ let
         (toString homeFiles.".codex/AGENTS.md".source == "${output.codex}/AGENTS.md")
         (toString homeFiles.".pi/agent/AGENTS.md".source == "${output.pi}/AGENTS.md")
         (toString homeFiles.".pi/agent/APPEND_SYSTEM.md".source == "${output.pi}/APPEND_SYSTEM.md")
+        (toString homeFiles.".gemini/AGENTS.md".source == "${output.antigravity}/AGENTS.md")
+        (builtins.hasAttr "antigravitySettings" homeConfigurations.${homeName}.config.home.activation)
         (noLegacyPiSkills homeFiles)
         (!(builtins.hasAttr ".agents/skills" homeFiles))
         (lib.hasInfix "install --apply --target shared --target claude" skillActivation.data)
@@ -66,6 +72,8 @@ let
       onyxSkillActivation = onyx.home-manager.users.gytkk.home.activation.installAgentSkills;
       linuxMatches = [
         (lib.hasInfix "install --apply --target shared --target claude" onyxSkillActivation.data)
+        (toString onyxHomeFiles.".gemini/AGENTS.md".source == "${output.antigravity}/AGENTS.md")
+        (builtins.hasAttr "antigravitySettings" onyx.home-manager.users.gytkk.home.activation)
         (!(lib.hasInfix "--target openclaw" onyxSkillActivation.data))
         (builtins.elem "linkGeneration" onyxSkillActivation.after)
         (builtins.elem "codexUserConfig" onyxSkillActivation.after)
@@ -124,6 +132,8 @@ builtins.mapAttrs (system: systemPkgs: {
         test -d ${agentCoreGoldenOutputs.${system}.claude}/skills
         test -d ${agentCoreGoldenOutputs.${system}.codex}/skills/devils-advocate
         test -d ${agentCoreGoldenOutputs.${system}.pi}/skills/pi-agent
+        test -f ${agentCoreGoldenOutputs.${system}.antigravity}/AGENTS.md
+        test ! -e ${agentCoreGoldenOutputs.${system}.antigravity}/skills
         touch "$out"
       '';
 }) pkgs
