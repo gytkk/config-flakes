@@ -28,21 +28,23 @@ test("activation settings combine general settings with the explicit package sel
     { source: "npm:pi-subagents@0.84.0", skills: [], prompts: [] },
     "npm:pi-claude-subscription@0.2.4",
     { source: "./packages/hindsight", skills: ["skills/hindsight-coding-agent/SKILL.md"], extensions: ["index.ts"], prompts: [], themes: [] },
+    "npm:pi-agy-acp@0.2.9",
   ]);
   expect(moduleConfig.enabled.activation).toEqual({ before: ["linkGeneration"], after: ["writeBoundary"] });
 });
 
-test("Devsisters selects Opus through Claude SDK without changing package selection", () => {
-  const { defaultProvider, defaultModel, packages, subagents } = moduleConfig.devsisters.settings;
-  expect([defaultProvider, defaultModel]).toEqual(["claude-sdk", "claude-opus-5-5"]);
-  expect(packages).toEqual(settings.packages);
-  expect(subagents.defaultModel).toBe("claude-sdk/claude-opus-5-5");
-  expect(subagents.modelScope).toEqual({ enforce: true, strict: true, allow: ["claude-sdk/*", "anthropic/*"] });
+test.each(["devsisters", "jari"])("%s keeps Anthropic routing without the ACP provider", (environment: string) => {
+  const { defaultProvider, defaultModel, packages, subagents } = moduleConfig[environment].settings;
+  expect([defaultProvider, defaultModel]).toEqual(["anthropic", "claude-opus-5-5"]);
+  expect(packages).toEqual(settings.packages.filter((entry: unknown) => entry !== "npm:pi-agy-acp@0.2.9"));
+  expect(subagents.defaultModel).toBe("anthropic/claude-opus-5-5");
+  expect(subagents.agentOverrides.worker.model).toBeUndefined();
+  expect(subagents.modelScope).toEqual({ enforce: true, strict: true, allow: ["claude-sdk/*", "anthropic/*", "openai/*"] });
   for (const name of ["proposer", "panel-reviewer"]) {
-    expect(subagents.agentOverrides[name].model).toBe("claude-sdk/claude-opus-5-5");
+    expect(subagents.agentOverrides[name].model).toBe("anthropic/claude-opus-5-5");
   }
   for (const role of Object.values(subagents.agentOverrides) as { model?: string }[]) {
-    if (role.model) expect(role.model).toMatch(/^claude-sdk\//);
+    if (role.model) expect(role.model).toMatch(/^anthropic\//);
   }
 });
 

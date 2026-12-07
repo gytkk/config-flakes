@@ -16,15 +16,15 @@ describe("OpenAI context windows", () => {
       ...Object.values(settings.subagents.agentOverrides)
         .flatMap((agent) => "model" in agent ? [agent.model] : []),
     ]);
-    expect([...configured].sort()).toEqual(Object.keys(overrides).map((id) => `openai/${id}`).sort());
+    expect([...configured].filter((model) => model.startsWith("openai/")).sort()).toEqual(Object.keys(overrides).map((id) => `openai/${id}`).sort());
     for (const override of Object.values(overrides)) {
       expect(override).toEqual({ contextWindow: 1_000_000 });
     }
   });
 
-  test("applies the configured compaction budget to the foreground model", () => {
+  test("applies the configured compaction budget to Astra", () => {
     expect(settings.compaction.modelOverrides).toHaveProperty(
-      [`${settings.defaultProvider}/${settings.defaultModel}`],
+      ["openai/gpt-6.2-astra"],
       { reserveTokens: 54_400, keepRecentTokens: 40_000 },
     );
   });

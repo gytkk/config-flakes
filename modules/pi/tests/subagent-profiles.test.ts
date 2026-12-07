@@ -103,7 +103,12 @@ describe("specialist profiles", () => {
   });
 
   test("role model routing preserves foreground defaults", () => {
-    expect(settings.defaultModel).toBe("gpt-6.2-astra");
+    expect(settings.defaultProvider).toBe("antigravity-acp");
+    expect(settings.defaultModel).toBe("gemini-4-carbon");
+    const worker = settings.subagents.agentOverrides.worker;
+    expect(worker.model).toBe("antigravity-acp/gemini-4-neon");
+    expect(settings.subagents.modelScope.allow).toContain(worker.model);
+    expect(worker.subagentOnlyExtensions).toEqual(["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"]);
     expect(settings.defaultThinkingLevel).toBe("medium");
     expect(settings.subagents.defaultModel).toBe("openai/gpt-6.2-sol");
     expect(settings.subagents.agentOverrides.worker.thinking).toBe("high");
