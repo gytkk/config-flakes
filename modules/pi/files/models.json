@@ -1,6 +1,9 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "google": {
+      "apiKey": "!with-gemini printenv GEMINI_API_KEY"
+    },
     "openai": {
       "modelOverrides": {
         "gpt-6.2-astra": { "contextWindow": 1000000 },
