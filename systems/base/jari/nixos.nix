@@ -62,6 +62,7 @@ in
       inputs.keycloak2aws.packages.${host.system}.kc2aws
       profilePkgs.vault
       profilePkgs.pantry
+      profilePkgs.git-lfs
     ];
   };
 }
