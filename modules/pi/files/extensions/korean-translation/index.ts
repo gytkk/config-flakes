@@ -70,7 +70,7 @@ export default function koreanTranslation(pi: ExtensionAPI) {
         pi.appendEntry(STATE_TYPE, action === "on");
         enabled = action === "on";
       }
-      ctx.ui.notify(`한국어/영어 번역 ${enabled ? "켜짐" : "꺼짐"} (openai/${TRANSLATION_MODEL})`, "info");
+      ctx.ui.notify(`한국어/영어 번역 ${enabled ? "켜짐" : "꺼짐"} (${TRANSLATION_MODEL})`, "info");
     },
   });
 

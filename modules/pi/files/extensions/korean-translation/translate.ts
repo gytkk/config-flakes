@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { Usage } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-export const TRANSLATION_MODEL = "gpt-6-luna";
+const provider = "google";
+const modelId = "gemini-3.8-flash";
+export const TRANSLATION_MODEL = `${provider}/${modelId}`;
 export const MAX_TEXT_BYTES = 64 * 1024;
 export type Language = "English" | "Korean";
 export type Translation = { text: string; usage?: Usage };
@@ -194,9 +196,9 @@ export async function translate(
   if (Buffer.byteLength(source, "utf8") > MAX_TEXT_BYTES) {
     throw new TranslationError("Translation text exceeds 64 KiB; split the message or use /translate off");
   }
-  const model = ctx.modelRegistry.find("openai", TRANSLATION_MODEL);
+  const model = ctx.modelRegistry.find(provider, modelId);
   if (!model || !ctx.modelRegistry.hasConfiguredAuth(model)) {
-    throw new TranslationError(`Configure openai/${TRANSLATION_MODEL} authentication in Pi before translating`);
+    throw new TranslationError(`Configure ${TRANSLATION_MODEL} authentication in Pi before translating`);
   }
   const protectedText = protectText(source);
   const systemPrompt = [
@@ -228,7 +230,7 @@ export async function translate(
     signal.throwIfAborted();
     if (response.stopReason !== "stop") {
       // Provider errors can contain request text or credentials; expose only the stop reason.
-      throw new TranslationError(`openai/${TRANSLATION_MODEL} translation did not finish (${response.stopReason})`);
+      throw new TranslationError(`${TRANSLATION_MODEL} translation did not finish (${response.stopReason})`);
     }
     usage = addUsage(usage, response.usage);
     const text = response.content.filter(block => block.type === "text").map(block => block.text).join("\n");

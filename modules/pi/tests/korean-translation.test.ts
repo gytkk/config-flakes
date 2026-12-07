@@ -6,7 +6,7 @@ import { failureMessage, MAX_TEXT_BYTES, needsTranslation, protectText, translat
 
 const usage = { input: 5, output: 6, cacheRead: 0, cacheWrite: 0, totalTokens: 11, cost: { input: 0.1, output: 0.2, cacheRead: 0, cacheWrite: 0, total: 0.3 } };
 const theme = { fg: (_: string, text: string) => text };
-const model = { provider: "openai", id: "gpt-6-luna" };
+const model = { provider: "google", id: "gemini-3.8-flash" };
 const answer = (text = "The check passed.", stopReason = "stop") => ({
   role: "assistant", api: "openai-responses", provider: "openai", model: "working-model",
   content: [{ type: "text", text }], timestamp: 1, stopReason, usage,
@@ -242,7 +242,7 @@ describe("input, provider isolation, and output", () => {
     expect(result).toEqual({ action: "transform", text: "Please explain `foo()`", images });
     const [calledModel, context, options] = h.streamSimple.mock.calls[0] as any;
     expect(calledModel).toEqual(model);
-    expect(h.ctx.modelRegistry.find).toHaveBeenCalledWith("openai", "gpt-6-luna");
+    expect(h.ctx.modelRegistry.find).toHaveBeenCalledWith("google", "gemini-3.8-flash");
     expect(context.messages).toHaveLength(1);
     expect(context.tools).toBeUndefined();
     expect(JSON.stringify(context)).not.toContain(images[0].data);
