@@ -3,7 +3,7 @@
   "defaultProvider": "antigravity-acp",
   "quietStartup": "header",
   "defaultModel": "gemini-4-neon",
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "medium",
   "showCacheMissNotices": true,
   "compaction": {
     "enabled": true,
@@ -19,7 +19,7 @@
     "defaultSubagentOnlyExtensions": [
       "~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"
     ],
-    "defaultThinking": "high",
+    "defaultThinking": "medium",
     "modelScope": {
       "enforce": true,
       "allow": [
@@ -52,7 +52,7 @@
       },
       "worker": {
         "model": "antigravity-acp/gemini-4-neon",
-        "thinking": "high",
+        "thinking": "medium",
         "defaultContext": "fresh"
       },
       "proposer": {
@@ -78,10 +78,12 @@
       },
       "planner": {
         "model": "antigravity-acp/gemini-4-neon",
+        "thinking": "high",
         "defaultContext": "fresh"
       },
       "oracle": {
         "model": "antigravity-acp/gemini-4-neon",
+        "thinking": "high",
         "defaultContext": "fresh"
       },
       "delegate": {
