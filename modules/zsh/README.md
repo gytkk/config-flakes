@@ -21,6 +21,8 @@ This module configures Zsh, a Starship prompt, shell aliases, and tool integrati
 
 A shell launched directly by Herdr Core clears inherited Herdr TUI pane variables so Pi reports to the Core terminal. A shell inside a nested Herdr TUI keeps its pane identity.
 
+A shell in a Rex pane asks `rex whoami` for the pane's session and exports it as `REX_SESSION`, because Rex sets only `REX_BLOCK` and pi-subagents' `machine: "local"` needs the session. `REX_SESSION_BLOCK` records the block the value was looked up for, so nested shells skip the lookup and a value inherited from another pane is replaced. The lookup runs `rex --timeout 2s`, which limits each connection and request to 2 seconds, and prints a warning to stderr when it fails. Run `zsh modules/zsh/tests/rex-environment.zsh` to check it with a stub `rex`.
+
 ### Theme and appearance
 
 - **Starship**: `~/.config/starship.toml` links to the selected `themes/exports/starship/<theme-id>.toml` in the checkout
