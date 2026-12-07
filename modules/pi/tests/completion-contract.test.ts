@@ -59,7 +59,7 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
     }
     const agent = join(root, "agent");
     mkdirSync(join(agent, "agents"), { recursive: true });
-    for (const role of ["worker", "reviewer", "proposer", "panel-reviewer"]) {
+    for (const role of ["worker", "reviewer", "proposer", "panel-reviewer", "researcher"]) {
       cpSync(fileURLToPath(new URL(`../agents/${role}.md`, import.meta.url)), join(agent, `agents/${role}.md`));
     }
     mkdirSync(join(agent, "extensions/subagent"), { recursive: true });
@@ -86,22 +86,25 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
       import registerRuntime from './package/src/runs/shared/subagent-prompt-runtime.js';
       const discovery = discoverAgents(process.cwd(), 'user', undefined, { globalNpmRoot: process.cwd() + '/empty-npm' });
       assert.deepEqual(discovery.agentDiagnostics, []);
+      for (const name of ['proposer', 'panel-reviewer', 'worker', 'reviewer', 'scout', 'oracle', 'evidence-auditor', 'researcher']) {
+        const role = discovery.agents.find(a => a.name === name);
+        assert.equal(role.model, 'antigravity-acp/gemini-4-neon', name);
+        assert.ok(role.subagentOnlyExtensions.some(path => path.endsWith('/pi-agy-acp/index.ts')), name);
+        if (name === 'researcher') assert.ok(role.subagentOnlyExtensions.some(path => path.endsWith('/pi-web-access/dist/index.js')));
+      }
       for (const name of ['proposer', 'panel-reviewer']) {
         const role = discovery.agents.find(a => a.name === name);
         assert.equal(role.source, 'user');
-        assert.equal(role.model, 'openai/gpt-6.2-sol');
         assert.equal(role.acceptanceRole, 'read-only');
         assert.deepEqual(role.tools, ['read', 'grep', 'find', 'ls', 'contact_supervisor']);
       }
       const worker = discovery.agents.find(a => a.name === 'worker');
       assert.equal(worker.source, 'user');
       assert.equal(worker.acceptanceRole, 'writer');
-      assert.equal(worker.model, 'openai/gpt-6.2-sol');
       assert.equal(worker.thinking, 'high');
       const reviewer = discovery.agents.find(a => a.name === 'reviewer');
       assert.equal(reviewer.source, 'user');
-      assert.equal(reviewer.model, 'openai/gpt-6.2-astra');
-      assert.equal(reviewer.thinking, 'xhigh');
+      assert.equal(reviewer.thinking, 'high');
       assert.equal(worker.inheritProjectContext, true);
       assert.equal(worker.inheritGlobalContext, false);
       assert.equal(worker.defaultContext, 'fresh');

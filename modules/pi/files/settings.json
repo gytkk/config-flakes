@@ -15,7 +15,8 @@
     }
   },
   "subagents": {
-    "defaultModel": "openai/gpt-6.2-sol",
+    "defaultModel": "antigravity-acp/gemini-4-neon",
+    "defaultSubagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
     "defaultThinking": "high",
     "modelScope": {
       "enforce": true,
@@ -29,7 +30,7 @@
     },
     "agentOverrides": {
       "scout": {
-        "model": "openai/gpt-6-luna",
+        "model": "antigravity-acp/gemini-4-neon",
         "tools": [
           "read",
           "grep",
@@ -40,24 +41,23 @@
         ]
       },
       "researcher": {
-        "model": "openai/gpt-6-luna",
+        "model": "antigravity-acp/gemini-4-neon",
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js", "~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
         "thinking": "low"
       },
       "worker": {
         "model": "antigravity-acp/gemini-4-neon",
-        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
         "thinking": "high",
         "defaultContext": "fresh"
       },
       "proposer": {
-        "model": "openai/gpt-6.2-sol"
+        "model": "antigravity-acp/gemini-4-neon"
       },
       "panel-reviewer": {
-        "model": "openai/gpt-6.2-sol"
+        "model": "antigravity-acp/gemini-4-neon"
       },
       "reviewer": {
-        "model": "antigravity-acp/gemini-4-carbon",
-        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
+        "model": "antigravity-acp/gemini-4-neon",
         "thinking": "high"
       },
       "context-builder": {
@@ -72,11 +72,11 @@
         ]
       },
       "planner": {
-        "model": "openai/gpt-6.2-sol",
+        "model": "antigravity-acp/gemini-4-neon",
         "defaultContext": "fresh"
       },
       "oracle": {
-        "model": "openai/gpt-6.2-astra",
+        "model": "antigravity-acp/gemini-4-neon",
         "defaultContext": "fresh"
       },
       "delegate": {

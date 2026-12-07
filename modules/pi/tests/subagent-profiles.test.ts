@@ -40,14 +40,14 @@ describe("specialist profiles", () => {
     expect(settings.subagents.agentOverrides[name].systemPrompt).toBeUndefined();
   });
 
-  test.each(["proposer", "panel-reviewer"])("%s pins Sol and exposes only inspection and escalation", name => {
-    expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.2-sol");
+  test.each(["proposer", "panel-reviewer"])("%s pins Neon and exposes only inspection and escalation", name => {
+    expect(settings.subagents.agentOverrides[name].model).toBe("antigravity-acp/gemini-4-neon");
     expect(profile(name).tools).toEqual(["read", "grep", "find", "ls", "contact_supervisor"]);
   });
 
   test.each([
-    ["enabled", "proposer", "openai/gpt-6.2-sol"],
-    ["enabled", "panel-reviewer", "openai/gpt-6.2-sol"],
+    ["enabled", "proposer", "antigravity-acp/gemini-4-neon"],
+    ["enabled", "panel-reviewer", "antigravity-acp/gemini-4-neon"],
     ["devsisters", "proposer", "anthropic/claude-opus-5-5"],
     ["devsisters", "panel-reviewer", "anthropic/claude-opus-5-5"],
   ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model) => {
@@ -108,16 +108,17 @@ describe("specialist profiles", () => {
     const worker = settings.subagents.agentOverrides.worker;
     expect(worker.model).toBe("antigravity-acp/gemini-4-neon");
     expect(settings.subagents.modelScope.allow).toContain(worker.model);
-    expect(worker.subagentOnlyExtensions).toEqual(["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"]);
+    expect(settings.subagents.defaultSubagentOnlyExtensions).toEqual(["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"]);
     expect(settings.defaultThinkingLevel).toBe("medium");
-    expect(settings.subagents.defaultModel).toBe("openai/gpt-6.2-sol");
+    expect(settings.subagents.defaultModel).toBe("antigravity-acp/gemini-4-neon");
     expect(settings.subagents.agentOverrides.worker.thinking).toBe("high");
     const reviewer = settings.subagents.agentOverrides.reviewer;
-    expect(reviewer.model).toBe("antigravity-acp/gemini-4-carbon");
+    expect(reviewer.model).toBe("antigravity-acp/gemini-4-neon");
     expect(settings.subagents.modelScope.allow).toContain(reviewer.model);
-    expect(reviewer.subagentOnlyExtensions).toEqual(worker.subagentOnlyExtensions);
     expect(reviewer.thinking).toBe("high");
-    expect(settings.subagents.agentOverrides.researcher.model).toBe("openai/gpt-6-luna");
+    expect(settings.subagents.agentOverrides.researcher.subagentOnlyExtensions).toEqual([
+      "~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js", ...settings.subagents.defaultSubagentOnlyExtensions,
+    ]);
     expect(settings.subagents.agentOverrides.researcher.thinking).toBe("low");
     expect(rollout.asyncByDefault).toBe(false);
     expect(rollout.forceTopLevelAsync).toBe(false);
