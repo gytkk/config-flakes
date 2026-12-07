@@ -43,6 +43,7 @@
   virtualisation.docker.enable = true;
 
   users.users.gytkk.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG8W9FHKr99lQs1+t8zjB3rCtCfgfbxbmmazj/R1BVb0 gytkk@pylv-sepia"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPSLJRqb27foz3LyICtfk8A+VyyjXdkjQOp6rG+MX28E u0_a391@localhost"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWR6uTz4NEgOW8T/pI7Czk3WGpXIyobVqNkf4YrGUOd gytkk-windows"
     # Herdr Mobile authenticates through OpenSSH over Tailscale.
