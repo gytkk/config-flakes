@@ -2,7 +2,7 @@
   "theme": "one-half-light",
   "defaultProvider": "antigravity-acp",
   "quietStartup": "header",
-  "defaultModel": "gemini-4-carbon",
+  "defaultModel": "gemini-4-neon",
   "defaultThinkingLevel": "medium",
   "showCacheMissNotices": true,
   "compaction": {
@@ -20,6 +20,7 @@
     "modelScope": {
       "enforce": true,
       "allow": [
+        "antigravity-acp/gemini-4-carbon",
         "antigravity-acp/gemini-4-neon",
         "openai/gpt-6-luna",
         "openai/gpt-6.2-sol",
@@ -55,8 +56,9 @@
         "model": "openai/gpt-6.2-sol"
       },
       "reviewer": {
-        "model": "openai/gpt-6.2-astra",
-        "thinking": "xhigh"
+        "model": "antigravity-acp/gemini-4-carbon",
+        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
+        "thinking": "high"
       },
       "context-builder": {
         "tools": [

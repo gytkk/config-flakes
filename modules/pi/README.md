@@ -76,7 +76,7 @@ Apply Home Manager manually to install the extension, then restart Pi or run `/r
 
 `files/settings.json` currently selects:
 
-- `antigravity-acp/gemini-4-carbon` with `medium` thinking
+- `antigravity-acp/gemini-4-neon` with `medium` thinking
 - the generated `one-half-light` theme
 - a startup header without the loaded-resource listing
 - a local status border directly above the open `╰─` prompt; the editor reserves three columns for the prompt while output padding stays at one column
@@ -111,7 +111,7 @@ Run `/login openai` in Pi and choose `Sign in with ChatGPT`, then approve the br
 pi auth check --provider openai --json --no-refresh
 ```
 
-Outside Devsisters, the parent and the `worker` role use `pi-agy-acp@0.2.9`. Install the official `agy` CLI and sign in on each device. If the models are missing, run `/agy-acp refresh` and start a new session. Other delegated roles continue to use `openai`. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
+Outside Devsisters, the parent, `worker`, and `reviewer` use `pi-agy-acp@0.2.9`. Install the official `agy` CLI and sign in on each device. If the models are missing, run `/agy-acp refresh` and start a new session. Other delegated roles continue to use `openai`. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
 
 ### Claude subscription
 
@@ -146,7 +146,7 @@ The Pi adapter requests two independent `proposer` runs before substantive desig
 
 In a Herdr terminal the adapter selects `hc` as the launcher, and `hc` reads neither the subagent profiles nor these settings. Home Manager therefore generates `~/.config/herdr-core/templates/proposer.md` and `panel-reviewer.md` from each profile's description, instructions, and tools and from the active settings' model and thinking level, so `hc run proposer "<task>"` and `hc run panel-reviewer "<task>"` start Pi with the role's model, thinking level, and inspection tools. The template starts Pi with `PI_SUBAGENT_CHILD=1` and only `read`, `grep`, `find`, and `ls`. It does not reproduce the profile's system-prompt replacement or its exclusion of global context: the child keeps Pi's default system prompt and loads the global `AGENTS.md`, so the template tells it to start no agents. Such a child has no shell and cannot run `hc send`; the parent waits with `hc wait --children all` and collects the reply with `hc read`.
 
-In the default profile, delegation defaults to `openai/gpt-6.2-sol`; `worker` explicitly loads the ACP extension and uses `antigravity-acp/gemini-4-neon` with `high` thinking, while `reviewer` uses `openai/gpt-6.2-astra` with `xhigh` thinking. `scout` and `researcher` use `openai/gpt-6-luna`, `planner` uses Sol, and `oracle` uses Astra. The allowlist includes the three OpenAI models and Neon.
+In the default profile, delegation defaults to `openai/gpt-6.2-sol`; `worker` explicitly loads the ACP extension and uses `antigravity-acp/gemini-4-neon` with `high` thinking, while `reviewer` uses `antigravity-acp/gemini-4-carbon` with `high` thinking. `scout` and `researcher` use `openai/gpt-6-luna`, `planner` uses Sol, and `oracle` uses Astra. The allowlist includes the three OpenAI models, Neon, and Carbon.
 
 The packaged `planner` and `oracle` defaults are overridden to fresh context. The local researcher, reviewer, and worker also use fresh context. Use an explicit `context: "fork"` only when the child genuinely needs the parent transcript; otherwise pass a compact task contract. The researcher skips inherited project instructions because its role prompt and research task provide its operating context. Other agents retain repository instruction inheritance, but fresh children exclude the operator's global context and skills catalog unless explicitly configured otherwise. The child runtime also excludes the operator's `APPEND_SYSTEM.md`; a parent must pass relevant constraints in the task contract rather than assume its whole prompt is inherited. When a child persists a substantial artifact, prefer `outputMode: "file-only"` so the full result is not injected back into the parent context.
 

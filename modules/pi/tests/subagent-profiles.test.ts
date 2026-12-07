@@ -104,7 +104,7 @@ describe("specialist profiles", () => {
 
   test("role model routing preserves foreground defaults", () => {
     expect(settings.defaultProvider).toBe("antigravity-acp");
-    expect(settings.defaultModel).toBe("gemini-4-carbon");
+    expect(settings.defaultModel).toBe("gemini-4-neon");
     const worker = settings.subagents.agentOverrides.worker;
     expect(worker.model).toBe("antigravity-acp/gemini-4-neon");
     expect(settings.subagents.modelScope.allow).toContain(worker.model);
@@ -112,8 +112,11 @@ describe("specialist profiles", () => {
     expect(settings.defaultThinkingLevel).toBe("medium");
     expect(settings.subagents.defaultModel).toBe("openai/gpt-6.2-sol");
     expect(settings.subagents.agentOverrides.worker.thinking).toBe("high");
-    expect(settings.subagents.agentOverrides.reviewer.model).toBe("openai/gpt-6.2-astra");
-    expect(settings.subagents.agentOverrides.reviewer.thinking).toBe("xhigh");
+    const reviewer = settings.subagents.agentOverrides.reviewer;
+    expect(reviewer.model).toBe("antigravity-acp/gemini-4-carbon");
+    expect(settings.subagents.modelScope.allow).toContain(reviewer.model);
+    expect(reviewer.subagentOnlyExtensions).toEqual(worker.subagentOnlyExtensions);
+    expect(reviewer.thinking).toBe("high");
     expect(settings.subagents.agentOverrides.researcher.model).toBe("openai/gpt-6-luna");
     expect(settings.subagents.agentOverrides.researcher.thinking).toBe("low");
     expect(rollout.asyncByDefault).toBe(false);
