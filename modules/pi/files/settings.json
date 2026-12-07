@@ -3,7 +3,7 @@
   "defaultProvider": "antigravity-acp",
   "quietStartup": "header",
   "defaultModel": "gemini-4-neon",
-  "defaultThinkingLevel": "medium",
+  "defaultThinkingLevel": "high",
   "showCacheMissNotices": true,
   "compaction": {
     "enabled": true,
@@ -16,7 +16,9 @@
   },
   "subagents": {
     "defaultModel": "antigravity-acp/gemini-4-neon",
-    "defaultSubagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
+    "defaultSubagentOnlyExtensions": [
+      "~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"
+    ],
     "defaultThinking": "high",
     "modelScope": {
       "enforce": true,
@@ -42,7 +44,10 @@
       },
       "researcher": {
         "model": "antigravity-acp/gemini-4-neon",
-        "subagentOnlyExtensions": ["~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js", "~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"],
+        "subagentOnlyExtensions": [
+          "~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js",
+          "~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"
+        ],
         "thinking": "low"
       },
       "worker": {
