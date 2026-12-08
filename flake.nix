@@ -38,6 +38,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+
     # copyparty - file server
     copyparty = {
       url = "github:9001/copyparty";

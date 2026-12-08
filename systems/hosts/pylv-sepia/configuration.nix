@@ -101,6 +101,7 @@
 
   # Host-specific packages
   environment.systemPackages = with pkgs; [
+    inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex
     cloudflared
     # Kubernetes tools
     kubectl

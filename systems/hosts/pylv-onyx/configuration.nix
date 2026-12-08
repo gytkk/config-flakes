@@ -97,6 +97,7 @@
 
   # Host-specific packages
   environment.systemPackages = with pkgs; [
+    inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex
     # X11 앱 호환 (Electron 등)
     xwayland-satellite-stable
   ];
