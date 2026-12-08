@@ -36,6 +36,9 @@
     "ko_KR.UTF-8/UTF-8"
   ];
 
+  # uv's standalone Python needs an explicit path to the system CA bundle.
+  environment.variables.SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
+
   # Minimal system packages (most packages managed by Home Manager)
   environment.systemPackages = with pkgs; [
     curl
