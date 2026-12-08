@@ -88,8 +88,8 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
       assert.deepEqual(discovery.agentDiagnostics, []);
       for (const name of ['proposer', 'panel-reviewer', 'worker', 'reviewer', 'scout', 'oracle', 'evidence-auditor', 'researcher']) {
         const role = discovery.agents.find(a => a.name === name);
-        assert.equal(role.model, 'antigravity-acp/gemini-4-neon', name);
-        assert.ok(role.subagentOnlyExtensions.some(path => path.endsWith('/pi-agy-acp/index.ts')), name);
+        assert.equal(role.model, 'openai/gpt-6.2-sol', name);
+        assert.ok(!(role.subagentOnlyExtensions ?? []).some(path => path.endsWith('/pi-agy-acp/index.ts')), name);
         if (name === 'researcher') assert.ok(role.subagentOnlyExtensions.some(path => path.endsWith('/pi-web-access/dist/index.js')));
       }
       for (const name of ['proposer', 'panel-reviewer']) {
@@ -101,7 +101,7 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
       const worker = discovery.agents.find(a => a.name === 'worker');
       assert.equal(worker.source, 'user');
       assert.equal(worker.acceptanceRole, 'writer');
-      assert.equal(worker.thinking, 'high');
+      assert.equal(worker.thinking, 'medium');
       const reviewer = discovery.agents.find(a => a.name === 'reviewer');
       assert.equal(reviewer.source, 'user');
       assert.equal(reviewer.thinking, 'high');

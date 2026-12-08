@@ -40,24 +40,24 @@ describe("specialist profiles", () => {
     expect(settings.subagents.agentOverrides[name].systemPrompt).toBeUndefined();
   });
 
-  test.each(["proposer", "panel-reviewer"])("%s pins Neon and exposes only inspection and escalation", name => {
-    expect(settings.subagents.agentOverrides[name].model).toBe("antigravity-acp/gemini-4-neon");
+  test.each(["proposer", "panel-reviewer"])("%s pins Sol and exposes only inspection and escalation", name => {
+    expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.2-sol");
     expect(profile(name).tools).toEqual(["read", "grep", "find", "ls", "contact_supervisor"]);
   });
 
   test.each([
-    ["enabled", "proposer", "antigravity-acp/gemini-4-neon"],
-    ["enabled", "panel-reviewer", "antigravity-acp/gemini-4-neon"],
-    ["devsisters", "proposer", "anthropic/claude-opus-5-5"],
-    ["devsisters", "panel-reviewer", "anthropic/claude-opus-5-5"],
-  ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model) => {
+    ["enabled", "proposer", "openai/gpt-6.2-sol", "medium"],
+    ["enabled", "panel-reviewer", "openai/gpt-6.2-sol", "medium"],
+    ["devsisters", "proposer", "anthropic/claude-opus-5-5", "high"],
+    ["devsisters", "panel-reviewer", "anthropic/claude-opus-5-5", "high"],
+  ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model, thinking) => {
     const template = moduleConfig[environment].hcTemplates[`herdr-core/templates/${name}.md`];
     const { fields, body } = profile(name);
     expect(template.split("\n").slice(0, 5)).toEqual([
       "---",
       `name: ${name}`,
       `description: ${fields.description}`,
-      `command: PI_SUBAGENT_CHILD=1 pi --model ${model} --thinking high --tools read,grep,find,ls --no-skills`,
+      `command: PI_SUBAGENT_CHILD=1 pi --model ${model} --thinking ${thinking} --tools read,grep,find,ls --no-skills`,
       "---",
     ]);
     expect(template).toContain(body.trim());
@@ -103,21 +103,21 @@ describe("specialist profiles", () => {
   });
 
   test("role model routing preserves foreground defaults", () => {
-    expect(settings.defaultProvider).toBe("antigravity-acp");
-    expect(settings.defaultModel).toBe("gemini-4-neon");
+    expect(settings.defaultProvider).toBe("openai");
+    expect(settings.defaultModel).toBe("gpt-6.2-sol");
     const worker = settings.subagents.agentOverrides.worker;
-    expect(worker.model).toBe("antigravity-acp/gemini-4-neon");
+    expect(worker.model).toBe("openai/gpt-6.2-sol");
     expect(settings.subagents.modelScope.allow).toContain(worker.model);
-    expect(settings.subagents.defaultSubagentOnlyExtensions).toEqual(["~/.pi/agent/npm/node_modules/pi-agy-acp/index.ts"]);
+    expect(settings.subagents.defaultSubagentOnlyExtensions).toBeUndefined();
     expect(settings.defaultThinkingLevel).toBe("medium");
-    expect(settings.subagents.defaultModel).toBe("antigravity-acp/gemini-4-neon");
-    expect(settings.subagents.agentOverrides.worker.thinking).toBe("high");
+    expect(settings.subagents.defaultModel).toBe("openai/gpt-6.2-sol");
+    expect(settings.subagents.agentOverrides.worker.thinking).toBe("medium");
     const reviewer = settings.subagents.agentOverrides.reviewer;
-    expect(reviewer.model).toBe("antigravity-acp/gemini-4-neon");
+    expect(reviewer.model).toBe("openai/gpt-6.2-sol");
     expect(settings.subagents.modelScope.allow).toContain(reviewer.model);
     expect(reviewer.thinking).toBe("high");
     expect(settings.subagents.agentOverrides.researcher.subagentOnlyExtensions).toEqual([
-      "~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js", ...settings.subagents.defaultSubagentOnlyExtensions,
+      "~/.pi/agent/npm/node_modules/pi-web-access/dist/index.js",
     ]);
     expect(settings.subagents.agentOverrides.researcher.thinking).toBe("low");
     expect(rollout.asyncByDefault).toBe(false);
