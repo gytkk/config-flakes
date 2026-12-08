@@ -1,5 +1,12 @@
 { lib, pkgs, ... }:
 {
+  swapDevices = [
+    {
+      device = "/swapfile";
+      size = 16 * 1024; # MiB
+    }
+  ];
+
   # Enable flakes
   nix.settings = {
     experimental-features = [
