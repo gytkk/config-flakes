@@ -43,8 +43,8 @@ def test_shared_cli_skips_only_home_manager_links() -> None:
 
 def test_external_paths_need_no_local_directory() -> None:
     manifest = core._load_manifest()
-    manifest["skill_sources"]["matt"]["skills"]["wizard"] = (
-        "not-present/anywhere/wizard"
+    manifest["skill_sources"]["matt"]["skills"]["tdd"] = (
+        "not-present/anywhere/tdd"
     )
     skill_sources.validate_sources(manifest)
 
@@ -78,8 +78,8 @@ def test_external_paths_need_no_local_directory() -> None:
         (("skill_sources", "local"), "path", "skills/./", "unsafe"),
         (
             ("skill_sources", "matt", "skills"),
-            "wizard",
-            "skills/../../wizard",
+            "tdd",
+            "skills/../../tdd",
             "unsafe",
         ),
         (
@@ -97,7 +97,7 @@ def test_external_paths_need_no_local_directory() -> None:
         (
             ("skill_targets", "shared"),
             "skills",
-            ["find-skills", "find-skills"],
+            ["tdd", "tdd"],
             "duplicate skill",
         ),
         (("skill_targets", "shared"), "skills", ["missing"], "unknown skill"),

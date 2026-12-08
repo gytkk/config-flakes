@@ -32,7 +32,7 @@ Hunk 실행 파일은 공통 Home Manager 패키지가 설치한다. `hunk-revie
 
 `runtimes.*.skills`와 기존 vendored tree는 이전 Nix generation의 복구와 최종 renderer 정리를 위해 남아 있다. 현재 module은 이 skill output을 설치하지 않는다. 모든 host의 Codex/Claude/Pi 전환과 실제 discovery 검증이 끝나기 전에는 이 fallback과 golden hash를 제거하거나 변경하지 않는다.
 
-공통 [data-analysis](skills/data-analysis/SKILL.md)는 지표 정의, 집계 단위, 조인과 코호트 검증을 다루고, [data-visualization](skills/data-visualization/SKILL.md)은 데이터에서 차트를 만들고 렌더링 결과를 확인하는 절차를 다룬다. [writing-for-agents](skills/writing-for-agents/SKILL.md)는 skill 호출 조건과 로드 여부, 실행 결과를 구분해 검증한다. [korean](skills/korean/SKILL.md)은 직전 답변을 의미와 불확실성을 유지하면서 자연스러운 한국어로 정리한다. 선별 근거와 원본 버전은 [shared skill catalog](skills/README.md)에 기록한다.
+[writing-for-agents](skills/writing-for-agents/SKILL.md)는 skill 호출 조건과 로드 여부, 실행 결과를 구분해 검증한다. [korean](skills/korean/SKILL.md)은 직전 답변을 의미와 불확실성을 유지하면서 자연스러운 한국어로 정리한다. 선별 근거와 원본 버전은 [shared skill catalog](skills/README.md)에 기록한다.
 
 [parallel-research-merge](skills/parallel-research-merge/SKILL.md)는 Codex, Claude, Pi에 같은 원본으로 설치한다. 독립적인 조사 결과가 판단이나 검증을 바꿀 수 있고 메인이 동시에 진행할 일이 있을 때 사용한다. Worker 하나부터 필요한 범위만 위임하고, 채택하거나 기각한 근거가 결과에 미친 영향을 기록한다. 분석 요청은 구현이나 커밋 없이 끝낸다. 호출 조건과 효과는 [평가 사례와 비교 절차](skills/parallel-research-merge/references/evaluation.md)로 별도 검증한다.
 
@@ -224,7 +224,7 @@ uv run --project agent-core scripts/install-agent-skills.py install \
   --target shared --target claude --replay /tmp/agent-skills-probe.json --apply
 ```
 
-`--replay` 없이 직접 설치해도 외부 latest를 새로 결정한다. `--revision matt=<full-sha> --revision vercel=<full-sha>`로 명시적 revision을 지정할 수도 있다. 설치는 먼저 격리된 경로에서 모든 source를 검증한 뒤 실제 target에 CLI를 실행하고 파일 bytes를 대조한다. 최신 source에 선택한 이름이나 license가 없으면 기존 설치를 변경하지 않는다.
+`--replay` 없이 직접 설치해도 외부 latest를 새로 결정한다. `--revision matt=<full-sha>`로 명시적 revision을 지정할 수도 있다. 설치는 먼저 격리된 경로에서 모든 source를 검증한 뒤 실제 target에 CLI를 실행하고 파일 bytes를 대조한다. 최신 source에 선택한 이름이나 license가 없으면 기존 설치를 변경하지 않는다.
 
 소유권은 설치 경로와 이름별로 `$XDG_STATE_HOME/agent-core/skills` 또는 `~/.local/state/agent-core/skills`에 기록한다. 원본 SHA 또는 local content, 설치 파일의 hash와 mode, 추가한 `AGENT-CORE-SOURCE-LICENSE`를 구분해 기록한다. CLI의 이름별 global lock을 target별 소유권으로 간주하지 않는다. 설치 결과는 항상 manifest와 일치하도록 맞춘다. 설치본이 없거나 수정되었거나, 기록된 source가 manifest와 다르거나, 소유권 기록이 없는 동명 skill이 있으면 기존 디렉터리를 backup한 뒤 다시 설치한다. 선택 목록에서 빠진 기존 관리 항목은 backup한 뒤 삭제한다. 포괄적인 `skills update`는 사용하지 않는다.
 

@@ -12,28 +12,12 @@ path = "skills"
 [skill_sources.local.skills]
 codebase-design = "codebase-design"
 code-review = "code-review"
-data-analysis = "data-analysis"
-data-visualization = "data-visualization"
-devils-advocate = "devils-advocate"
 diagnosing-bugs = "diagnosing-bugs"
 herdr-core = "herdr-core"
 korean = "korean"
-openai-decisions = "openai-decisions"
 parallel-research-merge = "parallel-research-merge"
-repeated-work-analyzer = "repeated-work-analyzer"
 research = "research"
-theme-template-authoring = "theme-template-authoring"
-user-friction-review = "user-friction-review"
 writing-for-agents = "writing-for-agents"
-
-[skill_sources.anthropic]
-kind = "git"
-url = "https://github.com/anthropics/skills.git"
-update = "latest-default-branch"
-license = "skills/web-artifacts-builder/LICENSE.txt"
-
-[skill_sources.anthropic.skills]
-web-artifacts-builder = "skills/web-artifacts-builder"
 
 [skill_sources.matt]
 kind = "git"
@@ -43,19 +27,7 @@ license = "LICENSE"
 
 [skill_sources.matt.skills]
 domain-modeling = "skills/engineering/domain-modeling"
-grilling = "skills/productivity/grilling"
-prototype = "skills/engineering/prototype"
 tdd = "skills/engineering/tdd"
-wizard = "skills/engineering/wizard"
-
-[skill_sources.vercel]
-kind = "git"
-url = "https://github.com/vercel-labs/skills.git"
-update = "latest-default-branch"
-license = "LICENSE"
-
-[skill_sources.vercel.skills]
-find-skills = "skills/find-skills"
 
 [skill_sources.impeccable]
 kind = "git"
@@ -65,15 +37,6 @@ license = "LICENSE"
 
 [skill_sources.impeccable.skills]
 impeccable = ".agents/skills/impeccable"
-
-[skill_sources.hunk]
-kind = "git"
-url = "https://github.com/modem-dev/hunk.git"
-update = "latest-default-branch"
-license = "LICENSE"
-
-[skill_sources.hunk.skills]
-hunk-review = ".agents/skills/hunk-review"
 
 [skill_targets.shared]
 runtimes = ["codex", "pi"]
@@ -109,15 +72,15 @@ output = "AGENTS.md"
 sources = ["rules/OPERATING.md", "rules/AGENTS.md", "rules/PROSE.md", "rules/DELEGATION.md", "adapters/antigravity.md"]
 
 [runtimes.codex]
-skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "devils-advocate", "diagnosing-bugs", "domain-modeling", "grilling", "parallel-research-merge", "prototype", "repeated-work-analyzer", "research", "resolving-merge-conflicts", "tdd", "theme-template-authoring", "openai-decisions", "user-friction-review", "wizard", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "parallel-research-merge", "research", "resolving-merge-conflicts", "tdd", "writing-for-agents"]
 skill_output = "skills"
 
 [runtimes.claude]
-skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "diagnosing-bugs", "domain-modeling", "grilling", "parallel-research-merge", "prototype", "repeated-work-analyzer", "research", "resolving-merge-conflicts", "tdd", "theme-template-authoring", "openai-decisions", "user-friction-review", "wizard", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "parallel-research-merge", "research", "resolving-merge-conflicts", "tdd", "writing-for-agents"]
 skill_output = "skills"
 
 [runtimes.pi]
-skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "devils-advocate", "diagnosing-bugs", "domain-modeling", "grilling", "parallel-research-merge", "pi-agent", "prototype", "repeated-work-analyzer", "research", "resolving-merge-conflicts", "tdd", "theme-template-authoring", "user-friction-review", "wizard", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "parallel-research-merge", "pi-agent", "research", "resolving-merge-conflicts", "tdd", "writing-for-agents"]
 skill_output = "skills"
 
 [runtimes.antigravity]

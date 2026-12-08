@@ -8,7 +8,7 @@ New installations acquire the Matt skills selected under the external source in 
 
 ## Import provenance
 
-The legacy import from [mattpocock/skills](https://github.com/mattpocock/skills) contains `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research`, `resolving-merge-conflicts`, `tdd`, `wizard`, and `writing-for-agents`. This is an import record, not the current external installation selection.
+The original import from [mattpocock/skills](https://github.com/mattpocock/skills) included `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research`, `resolving-merge-conflicts`, `tdd`, `wizard`, and `writing-for-agents`. This is an import record, not the current external installation selection.
 
 - Upstream version: `1.2.3`
 - Upstream commit: `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`
@@ -22,7 +22,6 @@ The original import excluded user-invoked wrappers, setup workflows, plugin mani
 
 The all-host migration gate preserves legacy-rendered skill files until approved cleanup. Retention does not establish that their runtime claims are current.
 
-- **Decisions image inputs:** The base64-only restriction in [openai-decisions](openai-decisions/SKILL.md#request-and-answer-contract) is obsolete. The [current official Decisions guide](https://developers.openai.com/api/docs/guides/decisions) accepts inline base64 data URLs or publicly accessible HTTP or HTTPS URLs; it does not support `file_id` inputs. Follow that guide and the consuming project's SDK version when constructing requests.
 - **Pi runtime authority:** The retained `pi-agent` reference set includes older package baselines and `pi-mono` source paths. The deployed Pi package comes from `earendil-works/pi`, as declared in [the package definition](../../packages/apps/pi/package.nix); extension versions and rollout policy come from [the Pi module](../../modules/pi/README.md) and [settings](../../modules/pi/files/settings.json). For MCP setup and tool discovery, follow the [native MCP workflow](../../modules/pi/README.md#mcp-integration). The snapshot's claim that Pi lacks built-in MCP and its adapter installation example do not apply to this configuration. Use the selected package's source and documentation for other version-sensitive behavior.
 
 ## Local adaptations
@@ -43,13 +42,10 @@ The following guidance is independently rewritten from workflow ideas reviewed i
 
 | Source at the reviewed commit | Local selection and reason |
 | --- | --- |
-| `src/quokka/agents/main_agent_prompts.py`, `agent_context/main/README.md`, `agent_context/skills/core-kpi/SKILL.md` | [data-analysis](data-analysis/SKILL.md): define metric grain and base components, check joins and distinct counts, and verify coverage and totals. These checks add a data workflow beyond general evidence rules. |
-| `agent_context/skills/causal-inference/references/reporting-guide.md` | `data-analysis`: distinguish invalid comparisons from inconclusive effects and disclose changes to the analyzed population. The private estimator, installation procedure, and fixed statistical thresholds are excluded. |
-| `agent_context/skills/data-visualization/SKILL.md` | [data-visualization](data-visualization/SKILL.md): plot from source data, check scales and units, and inspect fonts and final rendering. Fixed palettes, sandbox paths, and automatic replacement of requested chart types are excluded. |
 | `.agents/skills/quokka-skill-author/references/trigger-eval.md`, `.agents/skills/quokka-eval-creator/SKILL.md` | [writing-for-agents validation](writing-for-agents/BEHAVIOR-VALIDATION.md): positive and near-miss cases, successful load evidence, setup failures, and impact on existing cases. The Quokka CLI harness and live-query side effects are excluded. |
 
-All three selections are exposed to Codex, Claude, Pi, and OMP through the manifest and CLI installation. They add no always-loaded operating rules, runtime dependencies, credentials, or mutable workspace configuration.
+This validation guidance adds no runtime dependency or always-loaded rule.
 
-The selection excludes game and company data skills, Quokka administration and deployment skills, and library-specific frontend skills because their tools and schemas do not apply generally. PR and commit workflows overlap existing operating rules. Usage-report analysis overlaps `user-friction-review` and requires Quokka's thread APIs. Mandatory designer interviews and fixed report sections are not adopted because they would impose unnecessary steps on unrelated work.
+The selection excludes game and company data skills, Quokka administration and deployment skills, and library-specific frontend skills because their tools and schemas do not apply generally. PR and commit workflows overlap existing operating rules. Usage-report analysis requires Quokka's thread APIs. Mandatory designer interviews and fixed report sections are not adopted because they would impose unnecessary steps on unrelated work.
 
 Shared skills describe required capabilities instead of naming one agent runtime. Runtime modules own packages, settings, plugins, and installation behavior. Agent-core validates source declarations and the pinned CLI acquires and places skill files.

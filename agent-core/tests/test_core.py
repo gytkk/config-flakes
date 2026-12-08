@@ -23,9 +23,9 @@ def test_materialize_is_deterministic_and_marks_documents_and_skills() -> None:
 @pytest.mark.parametrize(
     ("runtime", "additional_skills"),
     [
-        ("claude", {"openai-decisions"}),
-        ("codex", {"devils-advocate", "openai-decisions"}),
-        ("pi", {"devils-advocate", "pi-agent"}),
+        ("claude", set()),
+        ("codex", set()),
+        ("pi", {"pi-agent"}),
     ],
 )
 def test_every_runtime_materializes_its_selected_shared_skills(
@@ -40,20 +40,12 @@ def test_every_runtime_materializes_its_selected_shared_skills(
     common_skills = {
         "codebase-design",
         "code-review",
-        "data-analysis",
-        "data-visualization",
         "diagnosing-bugs",
         "domain-modeling",
-        "grilling",
         "parallel-research-merge",
-        "prototype",
-        "repeated-work-analyzer",
         "research",
         "resolving-merge-conflicts",
         "tdd",
-        "theme-template-authoring",
-        "user-friction-review",
-        "wizard",
         "writing-for-agents",
     }
     assert skills == common_skills | additional_skills

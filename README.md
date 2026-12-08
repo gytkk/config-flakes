@@ -191,7 +191,7 @@ The Codex and Claude Herdr watchers share the [JSONL reader](modules/herdr/READM
 
 [Claude plugin activation](modules/claude/README.md#skills-and-plugins) checks marketplace revisions and caches successful plugin updates. Unchanged sources and installations skip update commands; network revision checks still run during each switch.
 
-Codex, Claude, and Pi share the `openai-decisions` skill through agent-core for `gpt-6-luna` Decisions API judgments. The [OpenAI API module](modules/openai-api/README.md) supplies `with-openai` to run API clients with the existing agenix-managed `OPENAI_API_KEY`.
+The [OpenAI API module](modules/openai-api/README.md) supplies `with-openai` to run API clients with the existing agenix-managed `OPENAI_API_KEY`.
 
 - On NixOS hosts, the static Codex base config is installed to the overridable system layer at `/etc/codex/config.toml`.
 - Repository-managed skill sources and selections are declared in `agent-core/manifest.toml`. [Skill activation](modules/agent-skills/README.md) checks source revisions and installation integrity, skipping unchanged installations into the Codex/Pi native pool at `~/.agents/skills` and Claude's skill directory.

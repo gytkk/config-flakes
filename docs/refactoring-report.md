@@ -64,11 +64,11 @@
 ### 영역 B. AI 에이전트 생태계 현대화 (`agent-core/`, `modules/{claude,codex,pi,agent-skills,agent-session-record}/`)
 
 > [!IMPORTANT]
-> **핵심 병목 해소(의사결정 확정)**: 더 이상 어떤 런타임 모듈도 설치하지 않는 레거시 `[runtimes.*]` 스킬 트리 렌더링과 동결 골든 해시가 **현재 사용 중인 로컬 스킬의 오류 수정까지 가로막고 있으므로**(`agent-core/skills/`의 [README.md](../agent-core/skills/README.md#L25-L27)가 [SKILL.md](../agent-core/skills/openai-decisions/SKILL.md#L22)의 잘못된 설명을 인지하고도 본문을 고치지 못한 상태), 미적용 호스트 전환을 기다리지 않고 즉시 제거합니다.
+> **핵심 병목 해소(의사결정 확정)**: 더 이상 어떤 런타임 모듈도 설치하지 않는 레거시 `[runtimes.*]` 스킬 트리 렌더링과 동결 골든 해시가 **현재 사용 중인 로컬 스킬의 오류 수정까지 가로막고 있으므로**(`agent-core/skills/`의 [README.md](../agent-core/skills/README.md#L25-L27)가 [SKILL.md](https://github.com/gytkk/config-flakes/blob/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/openai-decisions/SKILL.md#L22)의 잘못된 설명을 인지하고도 본문을 고치지 못한 상태), 미적용 호스트 전환을 기다리지 않고 즉시 제거합니다.
 
 1. **`agent-core/` 레거시 스킬 렌더러 즉시 청산 및 로컬 스킬 해금**
    - [manifest.toml](../agent-core/manifest.toml#L106-L116)의 `[runtimes.*]`, `agent-core/src/agent_core/core.py`의 스킬 트리 렌더링, `agent-core/schema/golden-hashes.toml`, `agent-core/nix/runtime-golden-hashes.nix`를 **즉시 제거**하고 지침 문서용 `agent-core/schema/document-hashes.toml`로 단일화합니다.
-   - 외부 소스로 이미 이관되었거나 폐기된 벤더링 디렉터리 7개(`domain-modeling`, `grilling`, `prototype`, `tdd`, `wizard`, `resolving-merge-conflicts`, `pi-agent`)와 은퇴한 `OpenClaw`·`OMP` 검증/문서 잔재를 삭제하고, 동결로 미뤄졌던 `agent-core/skills/openai-decisions/SKILL.md` 등 활성 로컬 스킬의 오류를 즉시 교정합니다.
+   - 외부 소스로 이미 이관되었거나 폐기된 벤더링 디렉터리 7개(`domain-modeling`, `grilling`, `prototype`, `tdd`, `wizard`, `resolving-merge-conflicts`, `pi-agent`)와 은퇴한 `OpenClaw`·`OMP` 검증/문서 잔재를 삭제하고, 동결로 미뤄졌던 [당시 `openai-decisions` 원본](https://github.com/gytkk/config-flakes/blob/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/openai-decisions/SKILL.md) 등 활성 로컬 스킬의 오류를 즉시 교정합니다.
    - `modules/agent-skills/`의 [default.nix](../modules/agent-skills/default.nix#L12-L23)가 `agent-core/manifest.toml`을 Nix에서 직접 파싱해 선택 규칙을 재구현하는 코드를 `agent-core` 출력 기반으로 일원화하고 `options.modules.agentSkills.enable` 옵션을 추가합니다(무인 Jari 워커 등에서 네트워크 설치 제어 가능).
    - 모든 프로젝트 저장소에 공통 로드되는 글로벌 어댑터([claude.md](../agent-core/adapters/claude.md#L73-L77), [codex.md](../agent-core/adapters/codex.md#L17-L20), [pi.md](../agent-core/adapters/pi.md#L28))에서 `config-flakes` 내부 경로 안내를 제거하여 루트 `AGENTS.md`에만 남깁니다.
 
@@ -95,7 +95,7 @@
      - Claude 워처에는 Linux/WSL 시계 보정 시 프로세스 종료로 오판하는 문제를 막는 `/proc/<pid>/stat` 커널 틱 검증이 빠져 있습니다.
      - Codex 워처에는 Herdr 데스크톱 앱(`HC_TERMINAL_ID`) 라벨 지원이 빠져 있고, 메타데이터를 16개 단위로 잘라 서브에이전트 6개 이상일 때 3원소 묶음(triplet)이 쪼개집니다.
      - → `modules/herdr/files/` 아래 공통 워처 런타임 모듈을 추출해 양쪽 버그를 동시에 해결하고 종료 시 런타임 임시 디렉터리 정리 로직을 추가합니다.
-   - **한국어 번역 보호기 및 `devils-advocate` 자산**: `modules/pi/`([translate.ts](../modules/pi/files/extensions/korean-translation/translate.ts#L24-L183))와 `modules/claude/marketplace/`([translate.ts](../modules/claude/marketplace/mods/korean-translation/hooks/translate.ts#L21-L221))에 각각 발전한 마크다운/플레이스홀더 검증 로직을 단일 TS 모듈로 합치고, 양쪽에 중복 보관되어 내용이 달라진 `devils-advocate` 루브릭·JSON 스키마도 `agent-core/skills/devils-advocate/` 단일 원본을 참조하게 합니다.
+   - **한국어 번역 보호기 및 `devils-advocate` 자산**: `modules/pi/`([translate.ts](../modules/pi/files/extensions/korean-translation/translate.ts#L24-L183))와 `modules/claude/marketplace/`([translate.ts](../modules/claude/marketplace/mods/korean-translation/hooks/translate.ts#L21-L221))에 각각 발전한 마크다운/플레이스홀더 검증 로직을 단일 TS 모듈로 합치고, 양쪽에 중복 보관되어 내용이 달라진 `devils-advocate` 루브릭·JSON 스키마도 [당시 agent-core 사본](https://github.com/gytkk/config-flakes/tree/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/devils-advocate) 단일 원본을 참조하게 합니다.
 
 2. **죽은 코드 제거 및 쉘·WSL 체감 성능 개선**
    - **`tmux` 구 에이전트 상태 폴링 삭제**: 모든 에이전트가 Herdr로 전환되어 `tmux-agent-status`나 `agent-run`을 호출하는 곳이 전혀 없는데도, [modules/tmux/default.nix](../modules/tmux/default.nix#L24-L36)가 3개 래퍼를 설치하고 [generate.py](../themes/generate.py#L1308-L1313)가 모든 tmux 테마에 `#(tmux-agent-window-status #{window_id})`를 심어 상태줄 갱신마다 창 개수만큼 bash를 띄우고 있습니다. 즉시 제거하고 연결되지 않은 고아 파일 [statusline.conf](../modules/tmux/files/statusline.conf#L1-L23)의 비색상 레이아웃 옵션은 `modules/tmux/files/tmux.conf`로 흡수합니다.
@@ -151,7 +151,7 @@ flowchart LR
 | | **1-C. 스크립트·플랫폼 경로·플러그인 핀 핫픽스** | `systems/base/devsisters/scripts/{sign,login}`, `modules/{zsh,terraform,k9s}/default.nix`, `modules/vim/files/lazy-lock.json` | `bash -n`, 변경 Nix 파일 `nixfmt`, 타겟 `nix eval` |
 | **Phase 2**<br>가드레일 & 데드코드 정리 | **2-A. CI 워크플로우 수정 및 경량 저장소 CI 신설** | `.github/workflows/{apps-ci,apps-update}.yml` 외 신규 워크플로우, `scripts/check-paths.py` | `uv run --no-project scripts/check-paths.py`, 기존 테스트 스위트 실행 |
 | | **2-B. 죽은 서브시스템 및 고아 파일 일괄 제거** | `modules/tmux/`(agent-status, `statusline.conf`), `modules/zsh/starship.toml`, `modules/git/default.nix`(`codex-clean`), `systems/hosts/pylv-onyx/disk-config.nix`, `systems/base/jari/{bootstrap.sh,worker-import.nix}` | `uv run --no-project themes/generate.py` 및 테마 유닛 테스트, 관련 호스트 타겟 `nix eval` |
-| | **2-C. `agent-core` 레거시 렌더러 즉시 제거 및 로컬 스킬 해금** | `agent-core/{manifest.toml,src,skills,schema,nix}`, `agent-core/skills/openai-decisions/SKILL.md` | `uv run --project agent-core -m pytest agent-core/tests`, `uv run --project agent-core agent-core check` |
+| | **2-C. `agent-core` 레거시 렌더러 즉시 제거 및 로컬 스킬 해금** | `agent-core/{manifest.toml,src,skills,schema,nix}`, [당시 `openai-decisions` 원본](https://github.com/gytkk/config-flakes/blob/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/openai-decisions/SKILL.md) | `uv run --project agent-core -m pytest agent-core/tests`, `uv run --project agent-core agent-core check` |
 | **Phase 3**<br>코어 Nix & 모듈 통합 | **3-A. Flake 입력·오버레이·패키지 이중 평가 정리** | `flake.nix`, `outputs.nix`, `lib/pkgs/{default,lsp}.nix`, `packages/flake.lock`, `modules/{pi,lsp}/` | `nix flake check ./packages --no-build`, 주요 시스템 `home.packages` 목록 `nix eval` |
 | | **3-B. HM 빌더 일원화(`inventory.nix` 기반 Standalone 일치화) 및 시크릿·네트워크 추출** | `lib/`, `systems/inventory.nix`, `systems/base/`, `systems/hosts/pylv-sepia/`, `modules/openai-api/`, `modules/nixos/` | `nix flake check --no-build` 및 NixOS↔Standalone HM 타겟 비교 `nix eval` |
 | | **3-C. 공통 런타임 추출 (Herdr 워처, WSL 스테이징, 번역기)** | `modules/herdr/`, `modules/{claude,codex,pi}/`, `modules/{zed,windows-terminal,herdr-app}/`, `modules/zsh/`(uv completion 빌드화) | `bun test`, `scripts/tests`, WSL·Darwin 모듈 활성화 스크립트 단위 테스트 |
@@ -168,7 +168,7 @@ flowchart LR
 
 1. **`agent-core` 레거시 스킬 렌더러(`runtimes.*.skills` 및 동결 골든 해시) 정리 시점**
    - **결정**: **즉시 제거하고 로컬 스킬 수정을 해금한다.**
-   - **세부 지침**: 남은 호스트(`devsisters-macstudio`, `pylv-denim`, `pylv-sepia`, `pylv-onyx`)의 switch 확인을 기다리지 않고 Phase 2(`2-C`)에서 `agent-core/manifest.toml`의 `[runtimes.*]`, `core.py`의 스킬 트리 렌더링, `golden-hashes.toml`, `runtime-golden-hashes.nix`, 외부 이관·폐기된 벤더링 스킬 7종(`domain-modeling`, `grilling`, `prototype`, `tdd`, `wizard`, `resolving-merge-conflicts`, `pi-agent`)을 제거한다. 동시에 동결 때문에 보류되었던 `agent-core/skills/openai-decisions/SKILL.md` 등의 오류를 바로 수정한다.
+   - **세부 지침**: 남은 호스트(`devsisters-macstudio`, `pylv-denim`, `pylv-sepia`, `pylv-onyx`)의 switch 확인을 기다리지 않고 Phase 2(`2-C`)에서 `agent-core/manifest.toml`의 `[runtimes.*]`, `core.py`의 스킬 트리 렌더링, `golden-hashes.toml`, `runtime-golden-hashes.nix`, 외부 이관·폐기된 벤더링 스킬 7종(`domain-modeling`, `grilling`, `prototype`, `tdd`, `wizard`, `resolving-merge-conflicts`, `pi-agent`)을 제거한다. 동시에 동결 때문에 보류되었던 [당시 `openai-decisions` 원본](https://github.com/gytkk/config-flakes/blob/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/openai-decisions/SKILL.md) 등의 오류를 바로 수정한다.
 
 2. **외부 Git 스킬 설치 정책 (`modules/agent-skills`)**
    - **결정**: **`latest-default-branch` 정책을 그대로 유지한다.**

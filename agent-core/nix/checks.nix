@@ -130,7 +130,7 @@ builtins.mapAttrs (system: systemPkgs: {
           bash ${activationTests}/activation.test.sh ${systemPkgs.writeText "onyx-agent-skills-activation.sh" (builtins.unsafeDiscardStringContext nixosConfigurations.pylv-onyx.config.home-manager.users.gytkk.home.activation.installAgentSkills.data)} shared claude
         ''}
         test -d ${agentCoreGoldenOutputs.${system}.claude}/skills
-        test -d ${agentCoreGoldenOutputs.${system}.codex}/skills/devils-advocate
+        test -d ${agentCoreGoldenOutputs.${system}.codex}/skills/code-review
         test -d ${agentCoreGoldenOutputs.${system}.pi}/skills/pi-agent
         test -f ${agentCoreGoldenOutputs.${system}.antigravity}/AGENTS.md
         test ! -e ${agentCoreGoldenOutputs.${system}.antigravity}/skills
