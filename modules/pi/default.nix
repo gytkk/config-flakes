@@ -78,8 +78,7 @@ let
       prompts = [ ];
       themes = [ ];
     }
-  ]
-  ++ lib.optional (cfg.settingsFile == ./files/settings.json) "npm:pi-agy-acp@0.2.9";
+  ];
 
   localExtensions = {
     "auto-title.ts" = mkSymlink "files/extensions/auto-title.ts";
