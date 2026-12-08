@@ -31,6 +31,13 @@
   # Concurrent package builds can exhaust this server's memory.
   nix.settings.max-jobs = 1;
 
+  swapDevices = [
+    {
+      device = "/swapfile";
+      size = 8 * 1024; # MiB
+    }
+  ];
+
   boot.loader.grub = {
     efiSupport = true;
     efiInstallAsRemovable = true;
