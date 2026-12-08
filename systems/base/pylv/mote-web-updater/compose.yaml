@@ -1,0 +1,18 @@
+# Source: pi-mote/deploy/web/compose.yaml
+name: mote-web
+services:
+  frontend:
+    image: ${MOTE_WEB_IMAGE:?set a tested frontend image}
+    environment:
+      MOTE_WEB_ORIGIN: ${MOTE_WEB_ORIGIN:?set MOTE_WEB_ORIGIN to the hosted https:// origin}
+    ports:
+      - "127.0.0.1:${MOTE_WEB_PORT:-4180}:8080"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:8080/'); process.exit(r.ok && r.headers.get('content-type')?.startsWith('text/html') ? 0 : 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
