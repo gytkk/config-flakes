@@ -11,13 +11,21 @@ path = "skills"
 
 [skill_sources.local.skills]
 codebase-design = "codebase-design"
-code-review = "code-review"
 diagnosing-bugs = "diagnosing-bugs"
 herdr-core = "herdr-core"
 korean = "korean"
 parallel-research-merge = "parallel-research-merge"
 research = "research"
 writing-for-agents = "writing-for-agents"
+
+[skill_sources.current]
+kind = "local"
+path = "skills/current"
+
+[skill_sources.current.skills]
+code-review = "code-review"
+reflect = "reflect"
+sharpen = "sharpen"
 
 [skill_sources.matt]
 kind = "git"
@@ -40,11 +48,11 @@ impeccable = ".agents/skills/impeccable"
 
 [skill_targets.shared]
 runtimes = ["codex", "pi"]
-skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "impeccable", "korean", "parallel-research-merge", "research", "tdd", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "impeccable", "korean", "parallel-research-merge", "reflect", "research", "sharpen", "tdd", "writing-for-agents"]
 
 [skill_targets.claude]
 runtimes = ["claude"]
-skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "korean", "parallel-research-merge", "research", "tdd", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "korean", "parallel-research-merge", "reflect", "research", "sharpen", "tdd", "writing-for-agents"]
 
 [[documents]]
 runtime = "claude"

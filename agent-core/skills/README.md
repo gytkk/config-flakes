@@ -24,6 +24,14 @@ The all-host migration gate preserves legacy-rendered skill files until approved
 
 - **Pi runtime authority:** The retained `pi-agent` reference set includes older package baselines and `pi-mono` source paths. The deployed Pi package comes from `earendil-works/pi`, as declared in [the package definition](../../packages/apps/pi/package.nix); extension versions and rollout policy come from [the Pi module](../../modules/pi/README.md) and [settings](../../modules/pi/files/settings.json). For MCP setup and tool discovery, follow the [native MCP workflow](../../modules/pi/README.md#mcp-integration). The snapshot's claim that Pi lacks built-in MCP and its adapter installation example do not apply to this configuration. Use the selected package's source and documentation for other version-sensitive behavior.
 
+## Pstack workflows
+
+The [pstack skills](https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack/skills) informed these local workflows for the shared pool and Claude:
+
+- Invoke [sharpen](current/sharpen/SKILL.md) to rewrite a task around primary evidence and a check that can distinguish success from failure. It does not start the task.
+- [Code review](current/code-review/SKILL.md) includes the blast-radius check when a change crosses a component boundary. Reviewers check the assumption an unchanged consumer relies on, even without a written spec. The old [review snapshot](code-review/SKILL.md) remains for legacy rendering.
+- Invoke [reflect](current/reflect/SKILL.md) after a session correction to propose an edit to an existing skill. It waits for approval and may recommend a test or no change instead.
+
 ## Local adaptations
 
 [korean](korean/SKILL.md) restates the previous assistant answer in natural Korean while preserving its meaning, uncertainty, code, and links.

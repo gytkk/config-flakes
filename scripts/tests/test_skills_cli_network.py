@@ -374,7 +374,7 @@ def test_installer_real_cli_licenses_ownership_and_restore(
     monkeypatch.setenv("XDG_STATE_HOME", str(state))
     local_name = "code-review"
     local_root = probe.root / "local-source"
-    local_source = next(s for s in plans["claude"]["sources"] if s["kind"] == "local")
+    local_source = next(s for s in plans["claude"]["sources"] if local_name in s["skills"])
     shutil.copytree(
         Path(local_source["path"]) / local_source["skills"][local_name],
         local_root / local_name,
@@ -383,8 +383,7 @@ def test_installer_real_cli_licenses_ownership_and_restore(
     for target, plan in plans.items():
         chosen = []
         for source in plan["sources"]:
-            if source["kind"] == "local":
-                assert local_name in source["skills"]
+            if source["id"] == local_source["id"]:
                 chosen.append(
                     {
                         **source,
