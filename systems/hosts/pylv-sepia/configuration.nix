@@ -115,8 +115,12 @@
     2283 # Immich
   ];
 
-  # Exit node routing (IP forwarding)
-  services.tailscale.useRoutingFeatures = "server";
+  # Exit node routing (IP forwarding) and dedicated UDP port to avoid
+  # colliding with pylv-onyx (41641) behind the same NAT router.
+  services.tailscale = {
+    port = 41642;
+    useRoutingFeatures = "server";
+  };
 
   system.stateVersion = "25.11";
 }
