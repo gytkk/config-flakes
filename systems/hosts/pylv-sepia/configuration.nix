@@ -115,5 +115,8 @@
     2283 # Immich
   ];
 
+  # Exit node routing (IP forwarding)
+  services.tailscale.useRoutingFeatures = "server";
+
   system.stateVersion = "25.11";
 }
