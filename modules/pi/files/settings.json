@@ -3,7 +3,7 @@
   "defaultProvider": "openai",
   "quietStartup": "header",
   "defaultModel": "gpt-6.2-astra",
-  "defaultThinkingLevel": "medium",
+  "defaultThinkingLevel": "high",
   "showCacheMissNotices": true,
   "compaction": {
     "enabled": true,
@@ -15,7 +15,7 @@
     }
   },
   "subagents": {
-    "defaultModel": "openai/gpt-6.2-sol",
+    "defaultModel": "openai/gpt-6.2-astra",
     "defaultThinking": "medium",
     "modelScope": {
       "enforce": true,
@@ -45,7 +45,7 @@
         "thinking": "low"
       },
       "worker": {
-        "model": "openai/gpt-6.2-sol",
+        "model": "openai/gpt-6.2-astra",
         "thinking": "medium",
         "defaultContext": "fresh"
       },
