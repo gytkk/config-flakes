@@ -26,11 +26,9 @@ agent-core/
 
 `skill_targets`는 Codex/Pi 공통 pool과 Claude copy에 설치할 skill을 선택한다. Codex와 Pi는 `~/.agents/skills`를 공유하므로 같은 shared 선택 목록을 발견한다. [OpenAI API 모듈](../modules/openai-api/README.md)은 API client에 agenix 키를 전달하며, skill 설치 자체가 package나 credential을 준비하지는 않는다.
 
-Hunk의 `hunk-review`는 `modem-dev/hunk`의 `.agents/skills/hunk-review`에서 취득하여 shared와 Claude target에 설치한다. Skill은 `hunk skill show hunk-review`로 설치된 CLI 버전에 맞는 지침을 읽는다. Hunk 실행 파일은 공통 Home Manager 패키지가 설치하며, skill은 다른 외부 source와 동일하게 switch 때 갱신한다.
+Hunk 실행 파일은 공통 Home Manager 패키지가 설치한다. `hunk-review`는 설치 목록에 없지만 `hunk skill show hunk-review`로 설치된 CLI에 맞는 지침을 확인할 수 있다.
 
 `impeccable`은 `pbakaus/impeccable`의 `.agents/skills/impeccable`에서 취득하여 shared target에만 설치한다. Claude는 별도 공식 marketplace plugin을 사용하므로 Claude target에는 중복 설치하지 않는다.
-
-[web-artifacts-builder](https://github.com/anthropics/skills/tree/main/skills/web-artifacts-builder)는 Codex와 Pi에서 React 앱을 브라우저로 열 수 있는 단일 HTML 파일로 묶는다. Pi에 미리 보기 패널을 추가하지는 않는다. 프로젝트 초기화 스크립트는 pnpm이 없으면 npm으로 전역 설치를 시도한다.
 
 `runtimes.*.skills`와 기존 vendored tree는 이전 Nix generation의 복구와 최종 renderer 정리를 위해 남아 있다. 현재 module은 이 skill output을 설치하지 않는다. 모든 host의 Codex/Claude/Pi 전환과 실제 discovery 검증이 끝나기 전에는 이 fallback과 golden hash를 제거하거나 변경하지 않는다.
 

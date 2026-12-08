@@ -77,11 +77,11 @@ hunk-review = ".agents/skills/hunk-review"
 
 [skill_targets.shared]
 runtimes = ["codex", "pi"]
-skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "devils-advocate", "diagnosing-bugs", "domain-modeling", "find-skills", "grilling", "herdr-core", "hunk-review", "impeccable", "korean", "openai-decisions", "parallel-research-merge", "prototype", "repeated-work-analyzer", "research", "tdd", "theme-template-authoring", "user-friction-review", "web-artifacts-builder", "wizard", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "impeccable", "korean", "parallel-research-merge", "research", "tdd", "writing-for-agents"]
 
 [skill_targets.claude]
 runtimes = ["claude"]
-skills = ["codebase-design", "code-review", "data-analysis", "data-visualization", "diagnosing-bugs", "domain-modeling", "find-skills", "grilling", "herdr-core", "hunk-review", "korean", "openai-decisions", "parallel-research-merge", "prototype", "repeated-work-analyzer", "research", "tdd", "theme-template-authoring", "user-friction-review", "wizard", "writing-for-agents"]
+skills = ["codebase-design", "code-review", "diagnosing-bugs", "domain-modeling", "herdr-core", "korean", "parallel-research-merge", "research", "tdd", "writing-for-agents"]
 
 [[documents]]
 runtime = "claude"

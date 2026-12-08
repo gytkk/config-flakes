@@ -302,7 +302,7 @@ def test_selected_sources_and_runtime_matrix(cli_probe, source_snapshots):
                     roots[source["id"]] / relative
                 )
         assert {path.name for path in probe.destination(target).iterdir()} == wanted
-        assert "find-skills" in wanted
+        assert "tdd" in wanted
     assert not (probe.workspace / ".agents").exists()
     assert not (probe.workspace / "skills-lock.json").exists()
     global_lock = json.loads(probe.lock.read_text())
@@ -392,11 +392,11 @@ def test_installer_real_cli_licenses_ownership_and_restore(
                         "skills": {local_name: local_name},
                     }
                 )
-            elif "find-skills" in source["skills"]:
+            elif "tdd" in source["skills"]:
                 chosen.append(
                     {
                         **source,
-                        "skills": {"find-skills": source["skills"]["find-skills"]},
+                        "skills": {"tdd": source["skills"]["tdd"]},
                     }
                 )
         assert len(chosen) == (2 if target == "claude" else 1)
@@ -420,8 +420,8 @@ def test_installer_real_cli_licenses_ownership_and_restore(
     for plan in bounded:
         target = plan["target"]
         destination = probe.destination(target)
-        expected = files(roots[external["id"]] / external["skills"]["find-skills"])
-        installed = files(destination / "find-skills")
+        expected = files(roots[external["id"]] / external["skills"]["tdd"])
+        installed = files(destination / "tdd")
         assert installed.pop("AGENT-CORE-SOURCE-LICENSE") == notice
         assert installed == expected
         if target == "claude":
@@ -430,9 +430,9 @@ def test_installer_real_cli_licenses_ownership_and_restore(
             assert not (destination / local_name).exists()
         owner = adapter.read_json(adapter.owner_path(state, destination))
         assert set(owner["skills"]) == set(adapter.selected(plan))
-        assert owner["skills"]["find-skills"]["revision"] == fixed[external["id"]]
+        assert owner["skills"]["tdd"]["revision"] == fixed[external["id"]]
         assert (
-            owner["skills"]["find-skills"]["license_supplement"]
+            owner["skills"]["tdd"]["license_supplement"]
             == "AGENT-CORE-SOURCE-LICENSE"
         )
         for name, record in owner["skills"].items():

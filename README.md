@@ -114,7 +114,7 @@ Home Manager modules expose `modules.<name>.enable`; `systems/base/default.nix` 
 
 The common Home Manager profile installs GitUI in every environment. Run `gitui` inside a Git repository after applying the configuration.
 
-The common profile also installs [Hunk](modules/hunk/README.md), an agent-aware diff TUI, directly from the root nixpkgs input. After applying Home Manager, run `hunk diff` for local changes or `hunk show` for the latest commit. Its version follows the root `flake.lock`, not the three-hour app package update CI. The Git pager is unchanged. [Agent core](agent-core/README.md) separately installs the upstream `hunk-review` skill for Codex/Pi and Claude during Home Manager activation; it reads version-matched instructions through `hunk skill show hunk-review`.
+The common profile also installs [Hunk](modules/hunk/README.md), an agent-aware diff TUI, directly from the root nixpkgs input. After applying Home Manager, run `hunk diff` for local changes or `hunk show` for the latest commit. Its version follows the root `flake.lock`, not the three-hour app package update CI. The Git pager is unchanged. Run `hunk skill show hunk-review` for version-matched instructions.
 
 The [Hunk module](modules/hunk/README.md) installs `theme = "auto"` in the user configuration, selecting a light or dark theme from the terminal background at startup.
 
