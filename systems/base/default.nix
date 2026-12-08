@@ -51,6 +51,7 @@ in
     ../../modules/nix-gc
     ../../modules/openai-api
     ../../modules/pi
+    ../../modules/rex
     ../../modules/tmux
     ../../modules/vim
     ../../modules/windows-terminal
@@ -85,6 +86,7 @@ in
       # NixOS hosts collect garbage at the system level via modules/nixos/baseline.nix.
       nixGc.enable = lib.mkDefault (osConfig == null);
       pi.enable = lib.mkDefault true;
+      rex.enable = lib.mkDefault true;
       tmux.enable = lib.mkDefault true;
       vim.enable = lib.mkDefault true;
       windowsTerminal.enable = lib.mkDefault true;

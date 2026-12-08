@@ -80,6 +80,7 @@ in
 
     # Every jari tab runs under jari's own tmux server, which reads the default
     # tmux config and must match the system tmux client.
+    rex.enable = lib.mkForce false;
     tmux.enable = lib.mkForce false;
 
     # Headless worker

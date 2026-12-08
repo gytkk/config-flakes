@@ -293,6 +293,10 @@ For the first migration from the upstream installer, back up the existing `~/.lo
 
 After applying, restart the desktop app to refresh executable discovery. From a regular terminal outside Herdr, run `hc server restart` to hand off to the installed Core without ending running programs, then check `hc server status` for the version and `installed_by: "nix"`. The restart preserves the server's environment; do not use `server stop` for this migration. macOS keeps the upstream signed app bundle intact, but privacy permissions may need approval again after its location changes.
 
+## Rex config
+
+Home Manager links `~/.config/rex/init.lua` to [the Rex configuration in the checkout](modules/rex/files/init.lua) on all profiles except jari. If an unmanaged file already exists, compare it with the repository copy and move it aside or use Home Manager's `-b` backup option on the first switch. This module does not install Rex or start its server.
+
 ## tmux config
 
 - tmux is managed through `modules/tmux/default.nix`.
