@@ -38,7 +38,7 @@ in
 
     defaultModel = lib.mkOption {
       type = lib.types.str;
-      default = "Gemini 4 Carbon (High)";
+      default = "Gemini 4 Neon (Medium)";
       description = "Default Antigravity CLI model label merged into ~/.gemini/antigravity-cli/settings.json.";
     };
   };
