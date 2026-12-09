@@ -99,7 +99,12 @@ let
         "session-record.ts" = mkSymlink "files/extensions/session-record.ts";
       }
   // lib.optionalAttrs config.modules.herdr.enable {
-    "herdr-agent-state.ts" = "${pkgs.herdr.src}/src/integration/assets/pi/herdr-agent-state.ts";
+    # Upstream reports idle once the parent turn settles; the patch counts herdr:busy events from
+    # pi-subagents async runs and herdr-shell-busy.ts as working.
+    "herdr-agent-state.ts" = pkgs.runCommand "herdr-agent-state.ts" { } ''
+      patch --fuzz=0 -o "$out" ${pkgs.herdr.src}/src/integration/assets/pi/herdr-agent-state.ts ${./files/herdr-agent-state-busy.patch}
+    '';
+    "herdr-shell-busy.ts" = mkSymlink "files/extensions/herdr-shell-busy.ts";
   };
 
   extensionFiles = lib.mapAttrs' (

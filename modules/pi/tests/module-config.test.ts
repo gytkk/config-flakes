@@ -79,7 +79,8 @@ test("local extension names map to their existing checkout source", () => {
   expect(sources[`${prefix}pi-lsp`]).toBeUndefined();
   expect(sources[`${prefix}ast-transform`]).toBeUndefined();
   expect(sources[`${prefix}phase-tasks`]).toBeUndefined();
-  expect(sources[`${prefix}herdr-agent-state.ts`]).toBe("/herdr/src/integration/assets/pi/herdr-agent-state.ts");
+  // Herdr's state extension is the pinned upstream file with the busy patch applied at build time.
+  expect(sources[`${prefix}herdr-agent-state.ts`]).toMatch(/-herdr-agent-state\.ts$/);
   for (const [target, source] of Object.entries(sources)) {
     if (target === `${prefix}herdr-agent-state.ts`) continue;
     expect(source).toBe(`/checkout/modules/pi/files/extensions/${target.slice(prefix.length)}`);
@@ -96,9 +97,14 @@ test("session recording requires both the recorder and the Pi provider", () => {
   expect(moduleConfig.recording.extensionSources[key]).toBe("/checkout/modules/pi/files/extensions/session-record.ts");
 });
 
-test("disabling Herdr removes only its official state extension", () => {
-  const { [`${prefix}herdr-agent-state.ts`]: state, ...otherSources } = moduleConfig.enabled.extensionSources;
+test("disabling Herdr removes only its state extensions", () => {
+  const {
+    [`${prefix}herdr-agent-state.ts`]: state,
+    [`${prefix}herdr-shell-busy.ts`]: shellBusy,
+    ...otherSources
+  } = moduleConfig.enabled.extensionSources;
   expect(state).toBeDefined();
+  expect(shellBusy).toBeDefined();
   expect(moduleConfig.disabled.extensionSources).toEqual(otherSources);
   expect(moduleConfig.disabled.settings).toEqual(settings);
 });

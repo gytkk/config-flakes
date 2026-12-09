@@ -1,0 +1,35 @@
+--- a/herdr-agent-state.ts
++++ b/herdr-agent-state.ts
+@@ -184,6 +184,7 @@
+   let agentActive = false;
+   let blockedCount = 0;
+   let blockedMessage: string | undefined;
++  let busyCount = 0;
+   let lastState: AgentState | undefined;
+   let lastMessage: string | undefined;
+   let rootSession = false;
+@@ -192,7 +193,7 @@
+     if (blockedCount > 0) {
+       return { state: "blocked" as const, message: blockedMessage };
+     }
+-    if (agentActive) {
++    if (agentActive || busyCount > 0) {
+       return { state: "working" as const, message: undefined };
+     }
+     return { state: "idle" as const, message: undefined };
+@@ -207,6 +208,15 @@
+     lastMessage = next.message;
+     queueState(next.state, next.message);
+   }
++
++  // Background work keeps the pane working after the parent turn settles. Senders pair
++  // active/inactive events; counting starts before session_start, which publishes the total.
++  pi.events.on("herdr:busy", (data) => {
++    busyCount = Math.max(0, busyCount + (data?.active ? 1 : -1));
++    if (rootSession) {
++      publishState();
++    }
++  });
+ 
+   pi.events.on("herdr:blocked", (data) => {
+     if (!rootSession) {

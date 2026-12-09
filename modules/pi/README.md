@@ -256,7 +256,9 @@ Apply Home Manager manually to install the extension, then restart Pi or run `/r
 
 When both Pi and Herdr modules are enabled, Home Manager installs `herdr-agent-state.ts` from the pinned Herdr source into `~/.pi/agent/extensions/`. This official integration reports the parent TUI session's working, idle, and blocked states. `agent_start` marks it working; `agent_settled` marks it idle only after automatic retries, compaction, and queued continuations finish. Headless child sessions do not report parent state.
 
-Apply Home Manager and run `/reload` in Pi, or start a new Pi session inside Herdr, to load the integration. Home Manager owns this file; update it through the Herdr package pin rather than `herdr integration install pi`.
+Home Manager applies `modules/pi/files/herdr-agent-state-busy.patch` to that file so the pane stays working while background work remains after the parent turn settles. The patch counts paired `herdr:busy` events. pi-subagents emits them while async runs are active, and `modules/pi/files/extensions/herdr-shell-busy.ts` emits them while pi-interactive-shell has a running background dispatch or monitor session. The shell extension reads that package's process-global session manager, so check it when upgrading pi-interactive-shell. A Herdr update whose upstream file no longer matches the patch fails the Home Manager build.
+
+Apply Home Manager and run `/reload` in Pi, or start a new Pi session inside Herdr, to load the integration. Home Manager owns these files; update the upstream file through the Herdr package pin rather than `herdr integration install pi`. Run `HERDR_SOURCE=<pinned herdr source> bash modules/pi/tests/run.sh herdr-busy.test.ts` to check the patched state transitions.
 
 ### OpenAI fast mode
 
