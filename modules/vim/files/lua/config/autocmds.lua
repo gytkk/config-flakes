@@ -1,5 +1,18 @@
 vim.api.nvim_del_augroup_by_name("lazyvim_checktime")
 
+if vim.env.TERM_PROGRAM == "rex" then
+  vim.api.nvim_create_autocmd("TextYankPost", {
+    desc = "Copy ordinary yanks to the Rex client's clipboard",
+    callback = function()
+      local event = vim.v.event
+      if event.operator ~= "y" or event.regname ~= "" then return end
+      local lines = event.regcontents
+      if event.regtype == "V" then table.insert(lines, "") end
+      require("vim.ui.clipboard.osc52").copy("+")(lines)
+    end,
+  })
+end
+
 vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
   callback = function(event)
     local ft = vim.bo[event.buf].filetype

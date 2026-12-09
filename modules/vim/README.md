@@ -26,6 +26,8 @@ Flash is pinned to the upstream Neovim 0.13 search-state fix. Older versions acc
 
 ## Root and editing defaults
 
+In a Rex terminal, ordinary yanks (`yy`, `y{motion}`, or Visual `y`) also copy to the client's clipboard through OSC 52. Deletes, puts, and explicitly named registers keep their normal Vim behavior.
+
 Trailing spaces display as blanks in every filetype. Tabs and non-breaking spaces retain their visible markers.
 
 LazyVim detects the project root from the attached LSP, then `.git` or `lua` markers, and finally the working directory. File search, grep, and `<leader>e` use that root. The startup explorer, `<leader>fF`, `<leader>sG`, and `<leader>E` use the working directory instead. `:LazyRoot` shows the detected roots. Grep still saves the current buffer before searching through `<leader>/`, `<leader>sg`, or `<leader>sw`, and refreshes results after file changes.
