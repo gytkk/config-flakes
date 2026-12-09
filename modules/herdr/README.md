@@ -101,7 +101,7 @@ herdr-app check modules/herdr-app/files/mods/tui-spaces
 herdr-app check modules/herdr-app/files/mods/workspace-workers
 ```
 
-In the managed `tui` Agents list, a blinking orange dot means Pi is waiting for an answer. Answering or cancelling a structured question restores the normal status indicator. Other blocked states keep the "Needs you" badge. Apply Home Manager and restart Pi to pick up structured-question reporting.
+In the managed `tui` Agents list, a blinking red-orange dot means Pi is waiting for an answer. Answering or cancelling a structured question restores the normal status indicator. Other blocked states keep the "Needs you" badge. Apply Home Manager and restart Pi to pick up structured-question reporting.
 
 ### Desktop space completion indicators
 

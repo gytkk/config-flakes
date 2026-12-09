@@ -61,7 +61,7 @@ function appIcon(program, size, t) {
 function mark(t, status, compact = false, report) {
   if (status === "blocked" && report?.app === "pi" && report.kind === "question") {
     return h_flex().w(14).flex_none().items_center().justify_center().tooltip("Waiting for an answer")
-      .child(div().size(7).rounded_full().bg("#f28c28").loop("opacity", { from: 1, to: 0.3, period: 1000 }));
+      .child(div().size(7).rounded_full().bg("#ff4500").loop("opacity", { from: 1, to: 0.3, period: 1000 }));
   }
   if (status === "blocked") return h_flex().h(18).px(compact ? 4 : 6).flex_none().items_center().justify_center().rounded(5)
     .bg(t.blocked + "26").text_color(t.blocked).text_size(10.5).font_semibold().child(compact ? "!" : "Needs you");

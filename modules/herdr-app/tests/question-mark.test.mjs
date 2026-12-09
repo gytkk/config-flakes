@@ -42,7 +42,7 @@ test("only a Pi question animates, in the list, rail and helper row", async () =
       loops = [];
       draw();
       assert.equal(loops.length, Number(blink));
-      if (blink) assert.deepEqual(loops[0].slice(0, 2), ["#f28c28", "opacity"]);
+      if (blink) assert.deepEqual(loops[0].slice(0, 2), ["#ff4500", "opacity"]);
     }
   }
 });
