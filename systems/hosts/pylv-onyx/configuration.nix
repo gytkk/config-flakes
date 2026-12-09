@@ -40,6 +40,9 @@
   networking.networkmanager.enable = true;
   networking.hostName = "pylv-onyx";
 
+  # Sepia uses UDP 41642 behind the same NAT router.
+  services.tailscale.port = 41641;
+
   virtualisation.docker.enable = true;
 
   users.users.gytkk.openssh.authorizedKeys.keys = [
