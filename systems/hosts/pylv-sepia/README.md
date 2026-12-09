@@ -41,6 +41,23 @@ When applying this limit for the first time from a local checkout, pass it expli
 sudo nixos-rebuild switch --flake .#pylv-sepia --max-jobs 1
 ```
 
+## Plannotator Inbox
+
+[Sepia's Home Manager profile](../../base/pylv/sepia.nix) runs the [Plannotator CLI](../../../modules/claude/README.md) as the `plannotator-inbox.service` user unit. Lingering starts the user manager at boot without a login. Manage the Inbox with `systemctl --user` rather than starting a second copy with the CLI.
+
+For direct MacBook access, `gytkk` must be able to publish a Tailscale Serve route without sudo. This configuration does not grant Tailscale operator privileges. If the account lacks permission, the MacBook can use the same SSH tunnel as the desktop, with Sepia's tailnet name instead of its LAN IP.
+
+After switching, run these commands as `gytkk` on Sepia:
+
+```sh
+systemctl --user show plannotator-inbox.service -p ActiveState -p MainPID
+plannotator inbox status --json
+```
+
+The unit should be active, and the Inbox PID should match its nonzero MainPID. Open the reported `tailnet_url` on the MacBook using the owner's Tailscale account. If that URL is absent, check `journalctl --user -u plannotator-inbox.service -b` and Tailscale Serve permissions; a running local Inbox alone does not confirm tailnet access.
+
+From the LAN desktop, set `port` to the reported Inbox port and run `ssh -N -L "${port}:127.0.0.1:${port}" gytkk@192.168.0.2`. Open the reported loopback URL in the desktop browser while the tunnel is connected. No Inbox port needs to be opened in the LAN firewall. Back up the Inbox data under `~/.plannotator/inbox`.
+
 ## Hindsight
 
 [The native service](hindsight.nix) runs Hindsight 1.2.3 on loopback port 8888 with a dedicated PostgreSQL database and role. It uses ChatGPT plan authorization for LLM calls and computes embeddings locally with multilingual E5 small on CPU. There is no paid API-key fallback. The Nix build installs the [locked Linux CPython 3.12 wheels](hindsight-wheels.json) offline after fetching them and fetches the model by digest.

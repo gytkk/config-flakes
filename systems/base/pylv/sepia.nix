@@ -19,6 +19,16 @@
     };
   };
 
+  systemd.user.services.plannotator-inbox = {
+    Unit.Description = "Plannotator review inbox";
+    Service = {
+      ExecStart = "%h/.local/bin/plannotator inbox --no-open --tailscale";
+      Restart = "always";
+      RestartSec = "30s";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
   systemd.user.services.pi-mote-web-update = {
     Unit = {
       Description = "Pull and update the Mote web frontend container from GHCR";
