@@ -1,6 +1,6 @@
 {
   "place": "none",
-  "title": "Agents",
+  "title": "Sidebar",
   "cloned_from": {
     "name": "sheet-side",
     "version": "0.1.20"

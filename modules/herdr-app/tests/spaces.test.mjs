@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import vm from "node:vm";
 
-const source = await readFile(new URL("../files/mods/tui-spaces/spaces.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../files/mods/tui-sidebar/spaces.js", import.meta.url), "utf8");
 
 async function fixture() {
   const state = { agents: [], nodes: new Map(), commands: [] };

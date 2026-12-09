@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 
-const source = await readFile(new URL("../files/mods/workspace-workers/agents.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../files/mods/tui-sidebar/agents.js", import.meta.url), "utf8");
 
 test("only a Pi question animates, in the list, rail and helper row", async () => {
   const report = { app: "pi", kind: "question" };

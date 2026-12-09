@@ -25,6 +25,9 @@ class InstallTests(unittest.TestCase):
             installer.install(ROOT / "files", home)
             self.assertEqual((home / "layouts/tui.json").read_bytes(), (ROOT / "files/layouts/tui.json").read_bytes())
             merged = json.loads(keys.read_text())
+            for n in range(1, 10):
+                for modifier in ("cmd", "alt"):
+                    self.assertEqual(merged["layout:tui"][f"{modifier}-{n}"], f"tui-sidebar.select-{n}")
             self.assertEqual(merged["global"]["cmd-e"], "app.palette")
             for key in ("cmd-[", "cmd-shift-[", "alt-["):
                 self.assertEqual(merged["global"][key], "agent.prev")
@@ -40,7 +43,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(json.loads(settings.read_text()), original_settings)
             self.assertFalse((home / "settings.json.home-manager.bak").exists())
             self.assertEqual({path.name for path in (home / "mods").iterdir()},
-                             {"tui-prefix", "tui-spaces", "pi-editor", "workspace-workers"})
+                             {"tui-prefix", "tui-sidebar", "pi-editor"})
             backup = home / "keys.json.home-manager.bak"
             self.assertEqual(json.loads(backup.read_text()), original)
             changed = keys.stat().st_mtime_ns
@@ -69,8 +72,9 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(pane_header["content"]["mod"], "sheet-pane")
         self.assertTrue(pane_header["program_background"])
         self.assertEqual([child["id"] for child in nodes["sheet"]["children"]], ["main", "panel"])
-        for slot, mod in {"agents": "workspace-workers", "spaces": "tui-spaces", "status": "tui-prefix"}.items():
-            self.assertEqual(nodes[slot]["content"]["mod"], mod)
+        for slot in ("agents", "spaces"):
+            self.assertEqual(nodes[slot]["content"], {"mod": "tui-sidebar", "props": {"part": slot}})
+        self.assertEqual(nodes["status"]["content"]["mod"], "tui-prefix")
         self.assertIn("pi-editor", layout["link_handlers"])
 
     def test_managed_layout_replaces_local_edits_once(self):

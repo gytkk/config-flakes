@@ -257,7 +257,10 @@
               },
               "min": 90,
               "content": {
-                "mod": "tui-spaces"
+                "mod": "tui-sidebar",
+                "props": {
+                  "part": "spaces"
+                }
               }
             },
             {
@@ -268,7 +271,10 @@
               },
               "min": 90,
               "content": {
-                "mod": "workspace-workers"
+                "mod": "tui-sidebar",
+                "props": {
+                  "part": "agents"
+                }
               }
             }
           ]

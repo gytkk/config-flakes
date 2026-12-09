@@ -97,15 +97,14 @@ Checks from the repository root:
 node --experimental-vm-modules --test modules/herdr-app/tests/*.test.mjs
 uv run --no-project python -B -m unittest discover -s modules/herdr-app/tests -p 'test_*.py'
 herdr-app check modules/herdr-app/files/mods/tui-prefix
-herdr-app check modules/herdr-app/files/mods/tui-spaces
-herdr-app check modules/herdr-app/files/mods/workspace-workers
+herdr-app check modules/herdr-app/files/mods/tui-sidebar
 ```
 
 In the managed `tui` Agents list, a blinking red-orange dot means Pi is waiting for an answer. Answering or cancelling a structured question restores the normal status indicator. Other blocked states keep the "Needs you" badge. Apply Home Manager and restart Pi to pick up structured-question reporting.
 
 ### Desktop space completion indicators
 
-The `tui` layout uses [tui-spaces](../herdr-app/files/mods/tui-spaces/main.js) for the Spaces section of the sheet sidebar. Each space shows a small blue circle on its right when at least one of its agents has an unread completed turn (`done`). The indicator uses the theme's ANSI blue in both expanded and compact sidebars. It aggregates individual agents rather than the space's priority status, so a blocked or working agent cannot hide another agent's completion. Machine-qualified space IDs keep local and remote spaces separate.
+The `tui` layout uses [tui-sidebar](../herdr-app/files/mods/tui-sidebar/main.js) for the independently resizable Spaces and Agents sections. On the first switch from the separate mods, sidebar preferences such as folded machines and helper rows start at their defaults. The installer leaves the old mods and their saved data untouched. Each space shows a small blue circle on its right when at least one of its agents has an unread completed turn (`done`). The indicator uses the theme's ANSI blue in both expanded and compact sidebars. It aggregates individual agents rather than the space's priority status, so a blocked or working agent cannot hide another agent's completion. Machine-qualified space IDs keep local and remote spaces separate.
 
 Herdr owns read tracking: viewing an agent clears its `done` state; the circle remains until no unread completions remain in that space. This is not a history of all completed turns, nor an indicator for metadata-only subagent rows. The personal Spaces and Agents lists are based on App 0.1.20's Apache-2.0-licensed `sheet-side` mod. Review both lists against the shipped sidebar when updating the layout.
 
