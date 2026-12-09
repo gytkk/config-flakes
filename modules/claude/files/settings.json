@@ -31,7 +31,7 @@
     ],
     "defaultMode": "acceptEdits"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "enableAllProjectMcpServers": true,
   "hooks": {
     "SessionStart": [
@@ -197,17 +197,9 @@
   "language": "english",
   "feedbackDrafts": "off",
   "spinnerTipsEnabled": false,
+  "subagentPromptCacheTtl": "1h",
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
-  "tui": "fullscreen",
-  "autoMemoryEnabled": true,
-  "autoDreamEnabled": true,
-  "skipWorkflowUsageWarning": true,
-  "theme": "light",
-  "editorMode": "normal",
-  "teammateMode": "auto",
-  "skipAutoPermissionPrompt": true,
-  "subagentPromptCacheTtl": "1h",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high"
@@ -215,5 +207,13 @@
     "claude-fable-5-2": {
       "effortLevel": "medium"
     }
-  }
+  },
+  "tui": "fullscreen",
+  "autoMemoryEnabled": true,
+  "autoDreamEnabled": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "light",
+  "editorMode": "normal",
+  "teammateMode": "auto",
+  "skipAutoPermissionPrompt": true
 }
