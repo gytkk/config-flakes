@@ -17,7 +17,13 @@ in
     # Authentication
     vault
     inputs.keycloak2aws.packages.${system}.kc2aws
-    inputs.devsisters-wg.packages.${system}.wg-cli
+    # The pinned wg source still declares the previous Go vendor hash.
+    (inputs.devsisters-wg.packages.${system}.wg-cli.overrideAttrs (
+      prev:
+      lib.optionalAttrs (prev.vendorHash == "sha256-fFoKvq48VPHThyRdAPEM3CqTF422lT+OMJj2a9+OhBE=") {
+        vendorHash = "sha256-VEVqQM/nsw5KVkIMlMRVZtolrCrqj1PO3jFwbAivDFg=";
+      }
+    ))
     # wg-quick for the devsisters WireGuard profiles
     wireguard-tools
 
