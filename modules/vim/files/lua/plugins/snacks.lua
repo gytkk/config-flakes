@@ -115,8 +115,8 @@ function M.setup()
 
   -- Search
   map("n", "<leader>/", function() sync_search_files(); Snacks.picker.grep({ cwd = root.get(0) }) end, { desc = "Grep (Root Dir)" })
-  map("n", "<leader>sg", function() sync_search_files(); Snacks.picker.grep({ cwd = root.get(0) }) end, { desc = "Grep (Root Dir)" })
-  map("n", "<leader>sG", function() Snacks.picker.grep({ cwd = vim.fn.getcwd() }) end, { desc = "Grep (cwd)" })
+  map("n", "<leader>sg", function() sync_search_files(); require("fzf-lua").live_grep({ cwd = root.get(0) }) end, { desc = "Live Grep (Root Dir)" })
+  map("n", "<leader>sG", function() require("fzf-lua").live_grep({ cwd = vim.fn.getcwd() }) end, { desc = "Live Grep (cwd)" })
   map({ "n", "x" }, "<leader>sw", function() sync_search_files(); Snacks.picker.grep_word({ cwd = root.get(0) }) end, { desc = "Visual selection or word (Root Dir)" })
   map({ "n", "x" }, "<leader>sW", function() Snacks.picker.grep_word({ cwd = vim.fn.getcwd() }) end, { desc = "Visual selection or word (cwd)" })
   map("n", "<leader>sR", function() Snacks.picker.resume() end, { desc = "Resume" })

@@ -87,18 +87,22 @@ local function check()
   assert(require("config.root").get(0) == root and require("config.root").get(0) ~= vim.fn.getcwd())
   local picked
   local orig_files, orig_grep, orig_grep_word = Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word
+  local fzf = require("fzf-lua")
+  local orig_live_grep = fzf.live_grep
+  fzf.live_grep = function(opts) picked = { "live_grep", opts.cwd } end
   Snacks.picker.files = function(opts) picked = { "files", opts.cwd } end
   Snacks.picker.grep = function(opts) picked = { "grep", opts.cwd } end
   Snacks.picker.grep_word = function(opts) picked = { "grep_word", opts.cwd } end
   for _, case in ipairs({
     { " ff", "files", root }, { " fF", "files", vim.fn.getcwd() },
-    { " /", "grep", root }, { " sg", "grep", root }, { " sG", "grep", vim.fn.getcwd() },
+    { " /", "grep", root }, { " sg", "live_grep", root }, { " sG", "live_grep", vim.fn.getcwd() },
     { " sw", "grep_word", root }, { " sW", "grep_word", vim.fn.getcwd() },
   }) do
     vim.fn.maparg(case[1], "n", false, true).callback()
     assert(vim.deep_equal(picked, { case[2], case[3] }), "Incorrect search scope for " .. case[1] .. ": " .. vim.inspect(picked))
   end
   Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word = orig_files, orig_grep, orig_grep_word
+  fzf.live_grep = orig_live_grep
   vim.api.nvim_set_current_dir(cwd)
 
   -- Save vs manual formatting policy

@@ -6,6 +6,7 @@ end
 
 M.plugins = {
   gh("folke/snacks.nvim"),
+  gh("ibhagwan/fzf-lua"),
   gh("nvim-mini/mini.icons"),
   gh("nvim-mini/mini.ai"),
   gh("nvim-mini/mini.pairs"),

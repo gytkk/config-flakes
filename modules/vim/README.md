@@ -32,7 +32,7 @@ In a Rex terminal, ordinary yanks (`yy`, `y{motion}`, or Visual `y`) also copy t
 
 Trailing spaces display as blanks in every filetype. Tabs and non-breaking spaces retain their visible markers.
 
-`modules/vim/files/lua/config/root.lua` detects the project root from the deepest attached LSP workspace/root containing the current buffer's real path, then `.git` or `lua` markers, and finally the working directory. File search, grep, and `<leader>e` use that root. The startup explorer, `<leader>fF`, `<leader>sG`, `<leader>sW`, and `<leader>E` use the working directory instead. Grep still saves the current buffer before searching through `<leader>/`, `<leader>sg`, or `<leader>sw`, and refreshes results after file changes.
+`modules/vim/files/lua/config/root.lua` detects the project root from the deepest attached LSP workspace/root containing the current buffer's real path, then `.git` or `lua` markers, and finally the working directory. File search, grep, and `<leader>e` use that root. The startup explorer, `<leader>fF`, `<leader>sG`, `<leader>sW`, and `<leader>E` use the working directory instead. Grep still saves the current buffer before searching through `<leader>/`, `<leader>sg`, or `<leader>sw`, and checks for external changes before opening the picker.
 
 Editing options include automatic writes during eligible buffer switches and commands, relative line numbers, visible whitespace, current-line highlighting, and a global statusline. Concealment is disabled by default (`conceallevel=0`), so Markdown code fences remain visible. Page motions such as `<C-f>`, `<C-b>`, `<C-d>`, and `<C-u>` scroll immediately without animation. Markdown, MDX, and YAML explicitly enable `wrap` and `linebreak` when their filetype is set or they enter a window, including during session restoration, so returning to a document restores wrapping even if it was toggled off. This wraps display lines without inserting newlines into the file. Other code buffers do not wrap. Spell checking is disabled in Markdown and MDX to avoid marking Korean text as misspelled; prose filetypes (`text`, `plaintex`, `typst`, `gitcommit`) enable wrapping and spell checking. Folding uses indentation or available Treesitter/LSP support. New buffers and restored sessions start with all folds open; manual folding remains available. `<leader>` is `<Space>` and `<localleader>` is `\`. The Markdown/YAML automatic formatting exclusions remain separate from automatic writes.
 
@@ -42,7 +42,7 @@ For `/` and `?` searches, entering insert mode, changing buffer text, leaving a 
 
 When the current buffer is an unmodified file, idle and buffer-entry checks look for external edits to that file only. Regaining focus checks other loaded files as well. Reloads use Neovim's native syntax and Treesitter updates without forcing a full redraw.
 
-Open grep pickers rerun the current search after a file is saved, after Neovim reloads an externally changed file, and when Neovim regains focus. Results and preview refresh while preserving the query and scope, including a picker reopened with `<leader>sR`. External edits appear when Neovim detects the change or regains focus; there is no continuous filesystem polling.
+Open Snacks grep pickers rerun the current search after a file is saved, after Neovim reloads an externally changed file, and when Neovim regains focus. Results and preview refresh while preserving the query and scope, including a picker reopened with `<leader>sR`. External edits appear when Neovim detects the change or regains focus; there is no continuous filesystem polling.
 
 ## Blink and Minuet
 
@@ -70,10 +70,10 @@ EDITOR=vim agx -e gemini-api-key.age
 - `<leader>ff`, `<leader>fF`: find files at the project root or working directory
 - `<leader>fb`, `<leader>,`: buffer list
 - `H`, `L`: Vim's native screen-top and screen-bottom motions, respecting the two-line `scrolloff` margin; `[b` and `]b` switch buffers
-- `<leader>sg`, `<leader>/`: grep at the project root, saving the current modified file and checking external changes first
-- `<leader>sG`: grep in the working directory
+- `<leader>sg`, `<leader>sG`: fzf-lua live grep at the project root or working directory; results update as you type
+- `<leader>/`: Snacks grep at the project root
 - `<leader>sw`, `<leader>sW`: grep word or visual selection at the project root or working directory
-- `<leader>sR`: resume the previous picker with its query and scope
+- `<leader>sR`: resume the previous Snacks picker with its query and scope
 - `<leader>sr`: search and replace (`grug-far.nvim`)
 - `<leader>sb`: search lines in the current buffer
 - `<leader>s/`: search history
