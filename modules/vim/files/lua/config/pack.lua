@@ -6,7 +6,6 @@ end
 
 M.plugins = {
   gh("folke/snacks.nvim"),
-  gh("ibhagwan/fzf-lua"),
   gh("nvim-mini/mini.icons"),
   gh("nvim-mini/mini.ai"),
   gh("nvim-mini/mini.pairs"),
@@ -23,6 +22,7 @@ M.plugins = {
   gh("folke/lazydev.nvim"),
   gh("folke/ts-comments.nvim"),
   gh("nvim-lua/plenary.nvim"),
+  gh("nvim-telescope/telescope.nvim"),
   gh("rafamadriz/friendly-snippets"),
   gh("milanglacier/minuet-ai.nvim"),
   { src = gh("saghen/blink.cmp"), version = vim.version.range("1.*") },

@@ -70,7 +70,7 @@ EDITOR=vim agx -e gemini-api-key.age
 - `<leader>ff`, `<leader>fF`: find files at the project root or working directory
 - `<leader>fb`, `<leader>,`: buffer list
 - `H`, `L`: Vim's native screen-top and screen-bottom motions, respecting the two-line `scrolloff` margin; `[b` and `]b` switch buffers
-- `<leader>sg`, `<leader>sG`: fzf-lua live grep at the project root or working directory; results update as you type
+- `<leader>sg`, `<leader>sG`: Telescope live grep at the project root or working directory; results update as you type
 - `<leader>/`: Snacks grep at the project root
 - `<leader>sw`, `<leader>sW`: grep word or visual selection at the project root or working directory
 - `<leader>sR`: resume the previous Snacks picker with its query and scope
