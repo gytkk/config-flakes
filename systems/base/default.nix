@@ -53,6 +53,7 @@ in
     ../../modules/pi
     ../../modules/rex
     ../../modules/tmux
+    ../../modules/ttt
     ../../modules/vim
     ../../modules/windows-terminal
     ../../modules/zed
@@ -88,6 +89,7 @@ in
       pi.enable = lib.mkDefault true;
       rex.enable = lib.mkDefault true;
       tmux.enable = lib.mkDefault true;
+      ttt.enable = lib.mkDefault true;
       vim.enable = lib.mkDefault true;
       windowsTerminal.enable = lib.mkDefault true;
       zed.enable = lib.mkDefault true;
@@ -156,7 +158,6 @@ in
         curl
         rsync
         glow
-        ttt
         ntn
         datadog-pup
 

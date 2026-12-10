@@ -1,0 +1,109 @@
+{
+  "appearance": {
+    "icons": "nerd-font",
+    "scrollbarGlyphs": "blocks"
+  },
+  "autocomplete": {
+    "enabled": true,
+    "autoSuggest": true,
+    "debounce": 150,
+    "signatureHelp": true
+  },
+  "editor": {
+    "autoClosing": {
+      "brackets": false,
+      "quotes": false,
+      "skipClosing": true,
+      "deletePairs": true,
+      "inStrings": false,
+      "plainText": false
+    },
+    "tabSize": 4,
+    "insertSpaces": true,
+    "wordWrap": false,
+    "wordWrapColumn": 0,
+    "languageOverrides": {
+      "markdown": {
+        "wordWrap": true
+      }
+    },
+    "diffMode": "split",
+    "diffContext": "changes",
+    "diffWordWrap": false,
+    "diffHighContrast": false,
+    "diffEmphasizeCollapsedRows": false,
+    "diffSigns": false,
+    "diffSignsColor": true,
+    "diffGutterHighlight": true,
+    "diffColorGutterNumbers": false,
+    "diffScrollbarGitMarks": false,
+    "lineNumbers": true,
+    "selectionStyle": "background",
+    "formatOnSave": true,
+    "insertFinalNewline": true,
+    "trimTrailingWhitespace": true,
+    "focusOnOpen": true,
+    "syntaxHighlight": true,
+    "gitGutter": true,
+    "scrollbarGitMarks": true,
+    "autoDedent": true,
+    "autoIndent": true,
+    "gutterStyle": "compact",
+    "borderStyle": "rounded",
+    "bracketPairColorization": false,
+    "showTrailingNewline": true,
+    "menuBar": false,
+    "transparentBackground": false,
+    "saveAllOnQuit": false,
+    "saveAllOnQuitExceptUnnamed": false,
+    "restoreTabs": true
+  },
+  "explorer": {
+    "showHidden": true,
+    "showGitIgnored": true,
+    "gitStatusColors": true,
+    "dimStagedGitColors": true,
+    "autoReveal": false,
+    "compactFolders": true
+  },
+  "git": {
+    "fileView": "list"
+  },
+  "image": {
+    "protocol": "auto"
+  },
+  "keyboard": {
+    "modifierKey": "control"
+  },
+  "links": {
+    "native": false
+  },
+  "lsp": {
+    "saveOnRename": false,
+    "hoverDelay": 500
+  },
+  "markdown": {
+    "wrapWidth": 80
+  },
+  "plugins": {
+    "enabled": true,
+    "selectionStyle": "invert"
+  },
+  "quickOpen": {
+    "showHidden": false,
+    "showGitIgnored": false
+  },
+  "search": {
+    "debounce": 350
+  },
+  "terminal": {
+    "scrollback": 1000,
+    "selectionStyle": "background",
+    "ctrlVPastes": true
+  },
+  "theme": "default-light",
+  "version": 1,
+  "welcome": {
+    "recentFolders": true
+  }
+}

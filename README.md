@@ -297,6 +297,10 @@ After applying, restart the desktop app to refresh executable discovery. From a 
 
 Home Manager links `~/.config/rex/init.lua` to [the Rex configuration in the checkout](modules/rex/files/init.lua) on all profiles except jari. If an unmanaged file already exists, compare it with the repository copy and move it aside or use Home Manager's `-b` backup option on the first switch. This module does not install Rex or start its server.
 
+## TTT config
+
+Home Manager installs `ttt` and links `settings.json`, `keybindings.json`, and `plugins.ttt.json` under `~/.config/ttt/` to [modules/ttt/files/](modules/ttt/files/) as out-of-store symlinks, while leaving `state.json` and `plugins/` unmanaged. If unmanaged files already exist, compare them with the repository copies and move them aside or use Home Manager's `-b` backup option on the first switch.
+
 ## tmux config
 
 - tmux is managed through `modules/tmux/default.nix`.
