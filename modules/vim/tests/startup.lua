@@ -1,13 +1,9 @@
 -- Keep test buffers out of the user's saved session.
 require("persistence").stop()
 
--- lazy.nvim starts VeryLazy after UIEnter; headless checks must supply that event.
-vim.api.nvim_exec_autocmds("UIEnter", { modeline = false })
-
 local function check()
-  assert(LazyVim.config.version == "16.0.1")
-  assert(not LazyVim.has("mason.nvim") and not LazyVim.has("mason-lspconfig.nvim"))
-  assert(not LazyVim.has("bufferline.nvim"))
+  assert(package.loaded["lazy"] == nil and package.loaded["lazyvim"] == nil, "lazy.nvim and LazyVim must not be loaded")
+  assert(package.loaded["noice"] == nil and package.loaded["lualine"] == nil, "noice and lualine must not be loaded")
   assert(not Snacks.config.dashboard.enabled)
   assert(vim.g.colors_name and vim.g.colors_name ~= "tokyonight")
   assert(vim.bo.filetype == "markdown", "Open a Markdown or MDX fixture directly")
@@ -15,6 +11,7 @@ local function check()
   assert(vim.o.autowrite and vim.o.relativenumber and vim.o.list and vim.o.cursorline)
   assert(vim.opt.listchars:get().trail == " ", "Trailing spaces must display as blanks")
   assert(vim.go.wrap == false and vim.wo.wrap and not vim.wo.spell)
+
   local markdown = vim.api.nvim_get_current_buf()
   vim.wo.wrap = false
   vim.wo.linebreak = false
@@ -24,36 +21,42 @@ local function check()
   assert(vim.go.conceallevel == 0 and vim.wo.conceallevel == 0 and vim.o.laststatus == 3 and vim.o.updatetime == 200)
   assert(vim.o.foldlevel == 99 and vim.o.foldmethod ~= "manual")
   assert(vim.o.foldlevelstart == 99)
-  assert(vim.bo.formatexpr == "v:lua.LazyVim.format.formatexpr()")
+  assert(vim.bo.formatexpr == "v:lua.require'conform'.formatexpr()")
   assert(vim.g.mapleader == " " and vim.g.maplocalleader == "\\")
   assert(not Snacks.config.scroll.enabled)
-  assert(not LazyVim.has("render-markdown.nvim"))
   assert(vim.fn.exists(":MarkdownViewer") == 2)
   assert(vim.fn["mkdp#rpc#get_server_status"]() == -1, "Markdown preview must start only on request")
   assert(vim.wait(5000, function()
     return #vim.lsp.get_clients({ bufnr = 0, name = "marksman" }) == 1
   end), "Marksman must attach to the first Markdown/MDX file")
   assert(vim.treesitter.get_parser(0, "markdown"))
-  local Plugin = require("lazy.core.plugin")
-  local plugins = require("lazy.core.config").plugins
-  local lsp = Plugin.values(plugins["nvim-lspconfig"], "opts")
-  for _, server in ipairs({
-    "nixd", "gopls", "rust_analyzer", "ts_ls", "html", "cssls", "jsonls",
-    "lua_ls", "bashls", "terraformls", "yamlls", "marksman", "taplo", "ty",
-  }) do
-    assert(lsp.servers[server].mason == false and vim.lsp.is_enabled(server), server)
+
+  for _, server in ipairs(require("plugins.lsp").servers) do
+    assert(vim.lsp.is_enabled(server), "LSP server must be enabled: " .. server)
   end
-  assert(lsp.servers.rust_analyzer.settings["rust-analyzer"].files.watcher == "client")
-  assert(lsp.folds.enabled and Plugin.values(plugins["nvim-treesitter"], "opts").folds.enable)
+  assert(vim.lsp.config.rust_analyzer.settings["rust-analyzer"].files.watcher == "client")
   assert(not vim.lsp.is_enabled("pyright") and not vim.lsp.is_enabled("vtsls"))
+
   local diagnostics = vim.diagnostic.config()
   assert(diagnostics.virtual_text.current_line and diagnostics.virtual_lines == false)
-  local conform = Plugin.values(plugins["conform.nvim"], "opts")
-  assert(conform.format_on_save == nil and conform.format_after_save == nil)
-  assert(vim.deep_equal(conform.formatters_by_ft.typescript, { "biome" }))
-  assert(conform.default_format_opts.timeout_ms == 1000)
 
-  require("lazy").load({ plugins = { "grug-far.nvim", "trouble.nvim", "lualine.nvim" } })
+  local conformOpts = require("plugins.editing").conform_opts()
+  assert(vim.deep_equal(conformOpts.formatters_by_ft.typescript, { "biome" }))
+  assert(conformOpts.default_format_opts.timeout_ms == 1000)
+
+  -- Built-in global statusline without Minuet status, escaping dynamic '%' characters
+  assert(vim.o.statusline == "%!v:lua.require('config.statusline').render()")
+  local orig_head = vim.b.gitsigns_head
+  vim.b.gitsigns_head = "release-%f"
+  local evaluated = vim.api.nvim_eval_statusline(vim.o.statusline, {}).str
+  vim.b.gitsigns_head = orig_head
+  assert(evaluated:find("NORMAL", 1, true), "Statusline must show mode: " .. evaluated)
+  assert(evaluated:find("release-%f", 1, true), "Statusline must escape '%' in branch names: " .. evaluated)
+  assert(not evaluated:lower():find("minuet", 1, true), "Statusline must not display Minuet status: " .. evaluated)
+
+  local file_ops = vim.lsp.config["*"].capabilities.workspace.fileOperations
+  assert(file_ops and file_ops.willRename and file_ops.didRename, "LSP fileOperations rename capabilities must be advertised")
+
   for lhs, desc in pairs({
     [" sR"] = "Resume", [" sr"] = "Search and Replace", [" s/"] = "Search History",
     [" sb"] = "Buffer Lines", [" fb"] = "Buffers", [" ,"] = "Buffers",
@@ -61,14 +64,14 @@ local function check()
     [" ud"] = "Toggle Diagnostics", [" uh"] = "Toggle Inlay Hints",
     [" ul"] = "Toggle Line Numbers", [" uS"] = "Toggle Smooth Scroll", [" uw"] = "Toggle Wrap",
   }) do
-    assert(vim.fn.maparg(lhs, "n", false, true).desc == desc, "Unexpected mapping: " .. lhs)
+    assert(vim.fn.maparg(lhs, "n", false, true).desc == desc, "Unexpected mapping: " .. lhs .. " -> " .. vim.inspect(vim.fn.maparg(lhs, "n", false, true)))
   end
-  for _, lhs in ipairs({ " b", " rn", " gh", " hs", " hr", " hp", " hb", "gi" }) do
-    assert(vim.tbl_isempty(vim.fn.maparg(lhs, "n", false, true)), "Legacy mapping must be absent: " .. lhs)
+  for _, lhs in ipairs({ "H", "L", "gi" }) do
+    assert(vim.tbl_isempty(vim.fn.maparg(lhs, "n", false, true)), "Native motion must stay unmapped: " .. lhs)
   end
-  local lspKeys = require("lazy.core.handler.keys").resolve(lsp.servers["*"].keys)
-  for _, lhs in ipairs({ "gI", " cr", " cl" }) do
-    assert(lspKeys[lhs] and lspKeys[lhs].rhs, "Missing default LSP mapping: " .. lhs)
+  for _, lhs in ipairs({ "gd", "gr", "gI", "gb", " cr", " cl" }) do
+    local mapped = vim.fn.maparg(lhs, "n", false, true)
+    assert(not vim.tbl_isempty(mapped), "Missing buffer-local LSP mapping: " .. lhs)
   end
   assert(vim.fn.maparg(" cl", "n", false, true).desc == "Lsp Info")
   assert(vim.wait(1000, function()
@@ -76,37 +79,35 @@ local function check()
   end), "Default Git mappings must attach to the tracked file")
   assert(vim.fn.maparg(" ghs", "x", false, true).desc == "Stage Hunk")
   assert(vim.fn.maparg(" ghp", "n", false, true).desc == "Preview Hunk Inline")
-  local lualine = Plugin.values(plugins["lualine.nvim"], "opts")
-  assert(lualine.sections.lualine_x[1] == require("minuet.lualine"))
-  assert(#lualine.sections.lualine_c >= 4 and #lualine.sections.lualine_x > 1)
-  assert(lualine.options.globalstatus)
 
+  -- Root vs cwd search scope check
   local cwd = vim.fn.getcwd()
-  local root = LazyVim.root()
+  local root = require("config.root").get(0)
   vim.api.nvim_set_current_dir(cwd .. "/modules/vim")
-  assert(LazyVim.root() == root and LazyVim.root() ~= vim.fn.getcwd())
-  local pickerOpen = LazyVim.pick.picker.open
+  assert(require("config.root").get(0) == root and require("config.root").get(0) ~= vim.fn.getcwd())
   local picked
-  LazyVim.pick.picker.open = function(source, opts)
-    picked = { source, opts.cwd or vim.fn.getcwd() }
-  end
+  local orig_files, orig_grep, orig_grep_word = Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word
+  Snacks.picker.files = function(opts) picked = { "files", opts.cwd } end
+  Snacks.picker.grep = function(opts) picked = { "grep", opts.cwd } end
+  Snacks.picker.grep_word = function(opts) picked = { "grep_word", opts.cwd } end
   for _, case in ipairs({
     { " ff", "files", root }, { " fF", "files", vim.fn.getcwd() },
     { " /", "grep", root }, { " sg", "grep", root }, { " sG", "grep", vim.fn.getcwd() },
     { " sw", "grep_word", root }, { " sW", "grep_word", vim.fn.getcwd() },
   }) do
     vim.fn.maparg(case[1], "n", false, true).callback()
-    assert(vim.deep_equal(picked, { case[2], case[3] }), "Incorrect search scope: " .. case[1])
+    assert(vim.deep_equal(picked, { case[2], case[3] }), "Incorrect search scope for " .. case[1] .. ": " .. vim.inspect(picked))
   end
-  LazyVim.pick.picker.open = pickerOpen
+  Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word = orig_files, orig_grep, orig_grep_word
   vim.api.nvim_set_current_dir(cwd)
 
+  -- Save vs manual formatting policy
+  local conform = require("conform")
+  local orig_format = conform.format
   local formatted = 0
-  LazyVim.format.register({
-    name = "offline-test", primary = true, priority = 10000,
-    sources = function() return { "offline-test" } end,
-    format = function() formatted = formatted + 1 end,
-  })
+  conform.format = function()
+    formatted = formatted + 1
+  end
   for _, ft in ipairs({ "markdown", "yaml", "lua" }) do
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_set_current_buf(buf)
@@ -121,20 +122,19 @@ local function check()
       assert(vim.wo.wrap and vim.wo.linebreak, "Returning to YAML must restore display wrapping")
     end
     vim.api.nvim_exec_autocmds("BufWritePre", { buffer = buf })
-    assert(formatted == (ft == "lua" and 1 or 0), "Save formatting policy failed: " .. vim.inspect({
-      filetype = ft, count = formatted, global = vim.g.autoformat, buffer = vim.b[buf].autoformat,
-      hooks = #vim.api.nvim_get_autocmds({ event = "BufWritePre" }),
-    }))
+    assert(formatted == (ft == "lua" and 1 or 0), "Save formatting policy failed for " .. ft)
   end
   for _, ft in ipairs({ "markdown", "yaml" }) do
     vim.bo.filetype = ft
     assert(vim.b.autoformat == false)
     vim.fn.maparg(" cf", "n", false, true).callback()
   end
-  assert(formatted == 3, "Default manual formatting must still work for Markdown and YAML")
+  assert(formatted == 3, "Manual formatting must still work for Markdown and YAML")
   vim.bo.filetype = "lua"
   assert(vim.b.autoformat == nil, "Changing from Markdown to Lua must restore global formatting policy")
-  io.stdout:write("PASS: LazyVim startup, Markdown/MDX, Marksman, theme, Nix LSP ownership, default options/keymaps, root/cwd search scopes, Minuet statusline, diagnostics, save/manual formatting\n")
+  conform.format = orig_format
+
+  io.stdout:write("PASS: native vim.pack startup, Markdown/MDX, Marksman, theme, Nix LSP ownership, built-in statusline, options/keymaps, root/cwd search scopes, diagnostics, save/manual formatting\n")
 end
 
 vim.defer_fn(function()

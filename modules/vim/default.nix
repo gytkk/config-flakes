@@ -35,6 +35,7 @@ in
 
     xdg.configFile."nvim/lua/config".source = mkSymlink "files/lua/config";
     xdg.configFile."nvim/lua/plugins".source = mkSymlink "files/lua/plugins";
+    xdg.configFile."nvim/nvim-pack-lock.json".source = mkSymlink "files/nvim-pack-lock.json";
     xdg.configFile."nvim/themes".source = nvimThemeExports;
 
     programs.neovim = {
@@ -47,8 +48,7 @@ in
         vim.g.nix_flakes_theme = ${builtins.toJSON config.modules.commonTheme}
         vim.g.openai_api_key_path = ${builtins.toJSON (keySecretPath "openai-api-key")}
         vim.g.gemini_api_key_path = ${builtins.toJSON (keySecretPath "gemini-api-key")}
-        vim.g.nix_flakes_lockfile = ${builtins.toJSON "${flakeDirectory}/modules/vim/files/lazy-lock.json"}
-        require('config.lazy')
+        require('config.pack').setup()
       '';
     };
   };

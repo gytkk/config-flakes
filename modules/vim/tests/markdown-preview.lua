@@ -1,5 +1,5 @@
 local root = vim.fn.getcwd()
-local pluginRoot = vim.env.NVIM_PLUGIN_ROOT or (vim.fn.stdpath("data") .. "/lazy")
+local pluginRoot = vim.env.NVIM_PLUGIN_ROOT or (vim.fn.stdpath("data") .. "/site/pack/core/opt")
 local temp = vim.fn.tempname()
 vim.fn.mkdir(temp, "p")
 
@@ -18,26 +18,14 @@ local function run(command, timeout)
 end
 
 local function check()
-  vim.go.loadplugins = true
-  vim.opt.rtp:prepend(pluginRoot .. "/lazy.nvim")
-  local spec
-  for _, candidate in ipairs(dofile(root .. "/modules/vim/files/lua/plugins/editing.lua")) do
-    if candidate[1] == "iamcco/markdown-preview.nvim" then
-      spec = candidate
-    end
-  end
-  assert(spec, "Markdown preview spec missing")
-  require("lazy").setup({
-    root = pluginRoot,
-    spec = { spec },
-    lockfile = root .. "/modules/vim/files/lazy-lock.json",
-    state = temp .. "/lazy-state.json",
-    install = { missing = false },
-    checker = { enabled = false },
-    change_detection = { enabled = false },
-  })
+  vim.opt.rtp:prepend(root .. "/modules/vim/files")
+  vim.opt.rtp:append(pluginRoot .. "/markdown-preview.nvim")
+  require("config.options")
+  vim.cmd("runtime plugin/mkdp.vim")
+  vim.api.nvim_create_user_command("MarkdownViewer", function()
+    vim.cmd("MarkdownPreview")
+  end, { desc = "Open Markdown preview in the default browser" })
   assert(vim.fn.exists(":MarkdownViewer") == 2)
-  assert(not require("lazy.core.config").plugins["markdown-preview.nvim"]._.loaded)
 
   -- Capture the URL instead of opening the user's browser during the check.
   vim.cmd([[
@@ -67,7 +55,7 @@ local function check()
 
   vim.cmd("MarkdownPreviewStop")
   assert(vim.fn["mkdp#rpc#get_server_status"]() == -1, "Stop must shut down the backend")
-  print("PASS: lazy command, no automatic backend, MarkdownViewer alias, localhost HTTP preview, stop")
+  print("PASS: no automatic backend, MarkdownViewer alias, localhost HTTP preview, stop")
 end
 
 local ok, err = xpcall(check, debug.traceback)

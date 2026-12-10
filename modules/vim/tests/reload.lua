@@ -75,7 +75,6 @@ local function run()
   vim.opt.writebackup = false
   vim.cmd("filetype on")
   vim.cmd("syntax on")
-  vim.api.nvim_create_augroup("lazyvim_checktime", {})
   dofile("modules/vim/files/lua/config/autocmds.lua")
 
   local a_path, b_path = tmp .. "/a.lua", tmp .. "/b.lua"

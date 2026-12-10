@@ -21,10 +21,12 @@ for _, win in ipairs(vim.api.nvim_list_wins()) do
   end)
 end
 
+vim.wo.foldexpr = "v:lua.LazyVim.treesitter.foldexpr()"
 vim.api.nvim_exec_autocmds("User", { pattern = "PersistenceLoadPost" })
 for _, win in ipairs(vim.api.nvim_list_wins()) do
   vim.api.nvim_win_call(win, function()
     assert(vim.wo.foldlevel == 99)
+    assert(not (vim.wo.foldexpr or ""):find("LazyVim", 1, true), "Legacy LazyVim foldexpr must be migrated")
     assert(vim.fn.foldclosed(1) == -1 and vim.fn.foldclosed(2) == -1,
       "Session restore must open nested folds in every tab")
     vim.cmd("normal! zM")

@@ -1,5 +1,3 @@
-vim.api.nvim_del_augroup_by_name("lazyvim_checktime")
-
 if vim.env.TERM_PROGRAM == "rex" then
   vim.api.nvim_create_autocmd("TextYankPost", {
     desc = "Copy ordinary yanks to the Rex client's clipboard",
@@ -12,6 +10,42 @@ if vim.env.TERM_PROGRAM == "rex" then
     end,
   })
 end
+
+vim.api.nvim_create_autocmd("TextYankPost", {
+  desc = "Highlight on yank",
+  callback = function()
+    (vim.hl or vim.highlight).on_yank()
+  end,
+})
+
+vim.api.nvim_create_autocmd("VimResized", {
+  desc = "Resize splits if window got resized",
+  callback = function()
+    local current_tab = vim.fn.tabpagenr()
+    vim.cmd("tabdo wincmd =")
+    vim.cmd("tabnext " .. current_tab)
+  end,
+})
+
+vim.api.nvim_create_autocmd("BufWritePre", {
+  desc = "Auto create dir when saving a file",
+  callback = function(event)
+    if event.match:match("^%w%w+:[\\/][\\/]") then
+      return
+    end
+    local file = vim.uv.fs_realpath(event.match) or event.match
+    vim.fn.mkdir(vim.fn.fnamemodify(file, ":p:h"), "p")
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "text", "plaintex", "typst", "gitcommit" },
+  desc = "Wrap and check spelling in prose filetypes",
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.spell = true
+  end,
+})
 
 vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
   callback = function(event)
@@ -46,7 +80,7 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
 })
 
 vim.api.nvim_create_autocmd({ "InsertEnter", "TextChanged", "BufLeave", "FileChangedShellPost" }, {
-  desc = "Clear completed search highlights and the Noice search count",
+  desc = "Clear completed search highlights",
   callback = function()
     -- Neovim restores search highlighting after an autocmd, so clear it afterward.
     vim.schedule(function() vim.cmd.nohlsearch() end)

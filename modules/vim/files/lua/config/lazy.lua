@@ -1,27 +1,4 @@
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
-  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
-  local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
-  if vim.v.shell_error ~= 0 then
-    vim.api.nvim_echo({
-      { "Failed to clone lazy.nvim:\n", "ErrorMsg" },
-      { out,                            "WarningMsg" },
-      { "\nPress any key to exit..." },
-    }, true, {})
-    vim.fn.getchar()
-    os.exit(1)
-  end
-end
-
-vim.opt.rtp:prepend(lazypath)
-
-require("lazy").setup({
-  spec = {
-    { "LazyVim/LazyVim", version = "16.0.1", import = "lazyvim.plugins" },
-    { import = "plugins" },
-  },
-  lockfile = vim.g.nix_flakes_lockfile,
-  checker = { enabled = false },
-  change_detection = { notify = false },
-})
+-- Transitional shim so Home Manager generations built before switching
+-- (whose generated init.lua still calls require('config.lazy')) continue
+-- to work through the out-of-store lua/config symlink.
+require("config.pack").setup()

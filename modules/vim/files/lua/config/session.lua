@@ -42,56 +42,77 @@ local function closeSessionBlankWindows()
   end
 end
 
-local function openStartupExplorer()
+local function openStartupExplorer(cwd)
   if #Snacks.picker.get({ source = "explorer", tab = false }) > 0 then return end
 
   local current_win = vim.api.nvim_get_current_win()
-  Snacks.explorer({ cwd = vim.fn.getcwd() })
+  Snacks.explorer({ cwd = cwd })
 
   vim.defer_fn(function()
     if vim.api.nvim_win_is_valid(current_win) and not vim.w[current_win].snacks_layout then
       vim.api.nvim_set_current_win(current_win)
-      return
-    end
-
-    for _, win in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_is_valid(win)
-          and vim.api.nvim_win_get_config(win).relative == ""
-          and not vim.w[win].snacks_layout
-      then
-        vim.api.nvim_set_current_win(win)
-        return
+    else
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.api.nvim_win_is_valid(win)
+            and vim.api.nvim_win_get_config(win).relative == ""
+            and not vim.w[win].snacks_layout
+        then
+          vim.api.nvim_set_current_win(win)
+          break
+        end
       end
     end
+    vim.api.nvim_exec_autocmds("User", { pattern = "StartupExplorerReady", modeline = false })
   end, 50)
 end
 
 function M.setup()
+  local launch_cwd = vim.fn.getcwd()
+
   vim.api.nvim_create_autocmd("User", {
     pattern = "PersistenceLoadPost",
     callback = function()
       closeSessionBlankWindows()
       for _, win in ipairs(vim.api.nvim_list_wins()) do
         vim.wo[win].foldlevel = 99
+        -- Migrate pre-vim.pack sessions that saved LazyVim's foldexpr.
+        if (vim.wo[win].foldexpr or ""):find("LazyVim", 1, true) then
+          local buf = vim.api.nvim_win_get_buf(win)
+          local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype) or vim.bo[buf].filetype
+          if vim.wo[win].foldmethod == "expr" then
+            if lang ~= "" and vim.treesitter.query.get(lang, "folds") then
+              vim.wo[win].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+            else
+              vim.wo[win].foldmethod = "indent"
+              vim.wo[win].foldexpr = "0"
+            end
+          else
+            vim.wo[win].foldexpr = "0"
+          end
+        end
       end
     end,
   })
 
-  vim.api.nvim_create_autocmd("User", {
-    pattern = "VeryLazy",
+  vim.keymap.set("n", "<leader>qs", function() require("persistence").load() end, { desc = "Restore Session" })
+  vim.keymap.set("n", "<leader>qS", function() require("persistence").select() end, { desc = "Select Session" })
+  vim.keymap.set("n", "<leader>ql", function() require("persistence").load({ last = true }) end, { desc = "Restore Last Session" })
+  vim.keymap.set("n", "<leader>qd", function() require("persistence").stop() end, { desc = "Don't Save Current Session" })
+
+  vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
-    -- Finish all VeryLazy handlers, including LazyVim's autocmd setup, before restoring files.
+    -- Finish all startup setup, including autocmds and keymaps, before restoring files.
     callback = vim.schedule_wrap(function()
-      if vim.fn.argc() ~= 0 then return end
+      if #vim.api.nvim_list_uis() == 0 or vim.fn.argc() ~= 0 then return end
 
       local ok, persistence_module = pcall(require, "persistence")
       if ok and hasCurrentSession(persistence_module) then
         persistence_module.load()
-        openStartupExplorer()
+        openStartupExplorer(launch_cwd)
         return
       end
 
-      Snacks.explorer({ cwd = vim.fn.getcwd() })
+      Snacks.explorer({ cwd = launch_cwd })
     end),
   })
 end

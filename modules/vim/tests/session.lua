@@ -28,18 +28,18 @@ local function check()
   vim.cmd("mksession " .. vim.fn.fnameescape(session))
   assert(vim.fn.filereadable(session) == 1, "Session fixture must use Persistence's encoded filename")
 
+  local child_env = { XDG_STATE_HOME = state }
+  if vim.env.XDG_CONFIG_HOME then child_env.XDG_CONFIG_HOME = vim.env.XDG_CONFIG_HOME end
+  if vim.env.XDG_DATA_HOME then child_env.XDG_DATA_HOME = vim.env.XDG_DATA_HOME end
+
   -- Attach a UI so startup follows the real bare vi path, including its UI guard.
   child = vim.fn.jobstart({
     vim.v.progpath, "--embed", "-i", "NONE",
     "--cmd", "autocmd User PersistenceLoadPost let g:session_test_loaded = 1",
+    "--cmd", "autocmd User StartupExplorerReady let g:session_test_explorer_ready = 1",
     "--cmd", [[lua
-      vim.api.nvim_create_autocmd("User", {
-        pattern = "LazyVimAutocmds", once = true,
-        callback = function()
-          vim.api.nvim_create_autocmd("FileType", {
-            callback = function(event) vim.b[event.buf].session_test_filetype = true end,
-          })
-        end,
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function(event) vim.b[event.buf].session_test_filetype = true end,
       })
       vim.api.nvim_create_autocmd("User", {
         pattern = "PersistenceLoadPre",
@@ -49,15 +49,17 @@ local function check()
         end,
       })
     ]],
-  }, { rpc = true, cwd = workspace, env = { XDG_STATE_HOME = state } })
+  }, { rpc = true, cwd = workspace, env = child_env })
   assert(child > 0, "Could not start the session test Neovim")
   vim.rpcrequest(child, "nvim_ui_attach", 80, 24, { rgb = true })
   local ready = vim.wait(10000, function()
     return vim.rpcrequest(child, "nvim_exec_lua", [[
-      return vim.g.session_test_loaded == 1 and package.loaded["config.autocmds"] ~= nil
+      return vim.g.session_test_loaded == 1
+        and vim.g.session_test_explorer_ready == 1
+        and package.loaded["config.autocmds"] ~= nil
     ]], {})
   end, 50)
-  assert(ready, "Session restoration and deferred autocmd loading did not finish: " .. vim.inspect(
+  assert(ready, "Session restoration and startup loading did not finish: " .. vim.inspect(
     vim.rpcrequest(child, "nvim_exec_lua", [[
       return { restored = vim.g.session_test_loaded, autocmds = package.loaded["config.autocmds"] ~= nil,
         state = vim.fn.stdpath("state"), session = require("persistence").current(),
@@ -67,7 +69,8 @@ local function check()
 
   local verify = [[
     assert(vim.fn.argc() == 0, "Startup must have no file arguments")
-    assert(vim.g.session_test_ready, "LazyVim setup must finish before session restoration starts")
+    assert(vim.g.session_test_ready, "Config setup must finish before session restoration starts")
+    assert(require("vim._core.ui2").cfg.enable == true, "Built-in ui2 must be enabled when a UI is attached")
     local markdown, yaml, code = 0, 0, 0
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local buf = vim.api.nvim_win_get_buf(win)
@@ -96,7 +99,7 @@ local function check()
   vim.rpcrequest(child, "nvim_exec_lua", [[
     local workspace = ...
     assert(vim.fn.getcwd() == workspace, "Restore the launching directory's session")
-    assert(LazyVim.root() ~= workspace, "Fixture must restore a symlink into another project")
+    assert(require("config.root").get(0) ~= workspace, "Fixture must restore a symlink into another project")
     local explorers = Snacks.picker.get({ source = "explorer", tab = false })
     assert(#explorers == 1 and explorers[1]:cwd() == workspace,
       "Startup explorer must stay in the launching directory even when the restored file belongs to another project")
@@ -119,4 +122,4 @@ end
 vim.api.nvim_set_current_dir(root)
 vim.fn.delete(temp, "rf")
 assert(ok, err)
-io.stdout:write("PASS: startup explorer stays in the working directory; restored Markdown/MDX/YAML windows retain their settings\n")
+io.stdout:write("PASS: built-in ui2 active; startup explorer stays in the working directory; restored Markdown/MDX/YAML windows retain their settings\n")

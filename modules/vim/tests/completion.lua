@@ -1,6 +1,7 @@
-local lazyvim = assert(vim.env.LAZYVIM_SOURCE, "Set LAZYVIM_SOURCE to a LazyVim checkout")
-local plugins = vim.env.NVIM_PLUGIN_ROOT or (vim.fn.stdpath("data") .. "/lazy")
-for _, path in ipairs({ lazyvim, plugins .. "/lazy.nvim", plugins .. "/blink.cmp", plugins .. "/minuet-ai.nvim" }) do
+local root = vim.fn.getcwd()
+local plugins = vim.env.NVIM_PLUGIN_ROOT or (vim.fn.stdpath("data") .. "/site/pack/core/opt")
+vim.opt.rtp:prepend(root .. "/modules/vim/files")
+for _, path in ipairs({ plugins .. "/blink.cmp", plugins .. "/minuet-ai.nvim", plugins .. "/plenary.nvim" }) do
   vim.opt.rtp:append(path)
 end
 
@@ -33,29 +34,17 @@ package.loaded[gemini and "minuet.backends.openai_compatible" or "minuet.backend
   end,
 }
 
-LazyVim = {
-  cmp = require("lazyvim.util.cmp"),
-  config = { icons = { kinds = {} } },
-}
-local Plugin = require("lazy.core.plugin")
-local Config = require("lazy.core.config")
-Config.options = vim.deepcopy(Config.defaults)
-local upstream = dofile(lazyvim .. "/lua/lazyvim/plugins/extras/coding/blink.lua")
-local personal = dofile("modules/vim/files/lua/plugins/completion.lua")
-local spec = Plugin.Spec.new({ upstream, personal }, { pkg = false })
-assert(#spec.notifs == 0, vim.inspect(spec.notifs))
-local blink = assert(spec.plugins["blink.cmp"])
-assert(vim.deep_equal(Plugin.values(spec.plugins["minuet-ai.nvim"], "event"), { "BufReadPre", "BufNewFile" }))
+local completion = require("plugins.completion")
 local minuet = require("minuet")
-minuet.setup(Plugin.values(spec.plugins["minuet-ai.nvim"], "opts"))
+minuet.setup(completion.minuet_opts())
 assert(minuet.config.provider == (gemini and "openai_compatible" or "openai"))
 if gemini then
   local google = minuet.config.provider_options.openai_compatible
   assert(google.api_key == require("config.ai").getGeminiKey and google.model == "gemini-4-hydrogen")
   assert(google.end_point == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
 end
-local opts = Plugin.values(blink, "opts")
-assert(blink.version == "1.*")
+
+local opts = completion.blink_opts()
 assert(vim.deep_equal(opts.sources.default, { "lsp", "path", "snippets", "buffer" }))
 assert(opts.sources.per_filetype.lua.inherit_defaults and opts.sources.providers.lazydev)
 assert(opts.completion.accept.auto_brackets.enabled and opts.cmdline.enabled)
@@ -64,9 +53,9 @@ assert(opts.sources.providers.minuet == nil)
 assert(vim.tbl_contains(minuet.config.virtualtext.auto_trigger_ft, "nix"))
 assert(minuet.config.virtualtext.show_on_completion_menu and not minuet.config.blink.enable_auto_complete)
 
--- Use Blink's Lua matcher so setup validates the real merged options without downloads.
+-- Use Blink's Lua matcher so setup validates the real options without downloads.
 opts.fuzzy = { implementation = "lua" }
-blink.config(blink, opts)
+require("blink.cmp").setup(opts)
 assert(require("blink.cmp.config").keymap.preset == "super-tab")
 assert(opts.keymap["<Tab>"][4] == "fallback")
 
@@ -197,5 +186,5 @@ vim.api.nvim_exec_autocmds("CursorMovedI", { buffer = 0 })
 assert(vim.wait(500, function()
   return requests == 4
 end) and contextReads == 2, "Shrinking to the limit must restore automatic AI")
-print("PASS: merged LazyVim/Blink setup, Nix inline rendering, Comment highlight, Tab acceptance, menu/snippet fallback, Markdown filtering, throttle, Minuet byte limit, and manual AI")
+print("PASS: native Blink/Minuet setup, Nix inline rendering, Comment highlight, Tab acceptance, menu/snippet fallback, Markdown filtering, throttle, Minuet byte limit, and manual AI")
 vim.cmd("qa!")
