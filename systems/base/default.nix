@@ -156,6 +156,7 @@ in
         curl
         rsync
         glow
+        ttt
         ntn
         datadog-pup
 
