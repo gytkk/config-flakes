@@ -60,7 +60,7 @@ function M.minuet_opts()
         name = "Gemini",
         end_point = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         api_key = require("config.ai").getGeminiKey,
-        model = "gemini-4-hydrogen",
+        model = "gemini-3.8-flash",
         optional = { reasoning_effort = "low", max_tokens = 1024 },
       },
       openai = {

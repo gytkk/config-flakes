@@ -40,7 +40,7 @@ minuet.setup(completion.minuet_opts())
 assert(minuet.config.provider == (gemini and "openai_compatible" or "openai"))
 if gemini then
   local google = minuet.config.provider_options.openai_compatible
-  assert(google.api_key == require("config.ai").getGeminiKey and google.model == "gemini-4-hydrogen")
+  assert(google.api_key == require("config.ai").getGeminiKey and google.model == "gemini-3.8-flash")
   assert(google.end_point == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
 end
 

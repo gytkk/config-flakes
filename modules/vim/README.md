@@ -46,7 +46,7 @@ Open Snacks grep pickers rerun the current search after a file is saved, after N
 
 ## Blink and Minuet
 
-Minuet uses Gemini 4 Hydrogen by default. Automatic and manual suggestions send surrounding buffer text to Google using low reasoning effort. Start `MINUET_PROVIDER=openai nvim` to use Luna for one session.
+Minuet uses Gemini 3.8 Flash by default. Automatic and manual suggestions send surrounding buffer text to Google using low reasoning effort. Start `MINUET_PROVIDER=openai nvim` to use Luna for one session.
 
 Minuet displays suggestions automatically as inline text for the configured coding filetypes, including Nix. The text uses the theme's `Comment` highlight and can appear while Blink's ordinary completion menu is open. Minuet is configured during startup before the first `FileType` event so automatic suggestions also work in the first opened file. AI requests use only Minuet's inline frontend; Blink's own ghost text is disabled.
 
