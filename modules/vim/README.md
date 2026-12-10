@@ -12,9 +12,9 @@ The module exposes every generated colorscheme from `themes/exports/nvim/`, load
 
 ## Features
 
-- Neovim 0.12's built-in `vim._core.ui2` handles messages and the command line when a UI is attached (`noice.nvim` and `nui.nvim` are not used). `shortmess` includes `W` to suppress `"written"` messages natively.
+- Neovim 0.12's built-in `vim._core.ui2` handles messages and the command line when a UI is attached. `shortmess` includes `W` to suppress `"written"` messages natively.
 - The built-in global statusline (`laststatus=3`, `modules/vim/files/lua/config/statusline.lua`) displays mode, Git branch, relative file path and flags, diagnostic counts, filetype, cursor position, and scroll percentage without displaying Minuet status (`lualine.nvim` is not used).
-- Snacks provides file picking, explorer, notifications, status column, inlay hint toggles, lazygit, git browse, file rename, inline images, and GitHub issues and pull requests through `gh`. Indent guides highlight the active scope without animation. Page scrolling also has animation disabled by default; `<leader>uS` toggles scroll animation for the current session.
+- Neo-tree provides the left sidebar. Telescope handles file, text, Git and LSP searches, and Fugitive provides Git status and diffs. image.nvim renders inline images using ImageMagick and the Kitty graphics protocol; use a compatible terminal. Markdown previews do not download remote images.
 - Persistence saves directory and branch-aware sessions and restores them on bare `nvim` startup.
 - Blink combines LSP, snippets, paths, and buffers in a completion menu. Minuet displays automatic AI suggestions as dimmed inline text.
 - Nix installs language servers, configured through `nvim-lspconfig` definitions with native `vim.lsp.config` and `vim.lsp.enable`. Rust uses rust-analyzer from the active rustup toolchain, with Neovim watching Rust files to avoid a macOS server watcher startup stall.
@@ -42,7 +42,7 @@ For `/` and `?` searches, entering insert mode, changing buffer text, leaving a 
 
 When the current buffer is an unmodified file, idle and buffer-entry checks look for external edits to that file only. Regaining focus checks other loaded files as well. Reloads use Neovim's native syntax and Treesitter updates without forcing a full redraw.
 
-Open Snacks grep pickers rerun the current search after a file is saved, after Neovim reloads an externally changed file, and when Neovim regains focus. Results and preview refresh while preserving the query and scope, including a picker reopened with `<leader>sR`. External edits appear when Neovim detects the change or regains focus; there is no continuous filesystem polling.
+Open Telescope live grep pickers rerun the current search after a file is saved, after Neovim reloads an externally changed file, and when Neovim regains focus. Results and preview refresh while preserving the query and scope, including a picker reopened with `<leader>sR`. External edits appear when Neovim detects the change or regains focus; there is no continuous filesystem polling.
 
 ## Blink and Minuet
 
@@ -71,21 +71,19 @@ EDITOR=vim agx -e gemini-api-key.age
 - `<leader>fb`, `<leader>,`: buffer list
 - `H`, `L`: Vim's native screen-top and screen-bottom motions, respecting the two-line `scrolloff` margin; `[b` and `]b` switch buffers
 - `<leader>sg`, `<leader>sG`: Telescope live grep at the project root or working directory; results update as you type
-- `<leader>/`: Snacks grep at the project root
+- `<leader>/`: Telescope live grep at the project root
 - `<leader>sw`, `<leader>sW`: grep word or visual selection at the project root or working directory
-- `<leader>sR`: resume the previous Snacks picker with its query and scope
+- `<leader>sR`: resume the previous Telescope picker with its query and scope
 - `<leader>sr`: search and replace (`grug-far.nvim`)
 - `<leader>sb`: search lines in the current buffer
 - `<leader>s/`: search history
-- `<leader>gs`, `<leader>gb`, `<leader>gd`, `<leader>gS`: git status, branches, diff, and stash pickers
+- `<leader>gs`, `<leader>gb`, `<leader>gd`, `<leader>gS`: Fugitive status, Telescope branches, Fugitive file diff, and Telescope stash
 - `<leader>gf`, `<leader>gl`, `<leader>gL`: git log for current file, repository, and current line
-- `<leader>gg`: lazygit
-- `<leader>gB`: open current file or selection in the git remote browser
+- `<leader>gg`: Fugitive status
 - `<leader>ghs`, `<leader>ghr`: stage or reset the current hunk or visual selection
 - `<leader>ghp`: preview the current hunk inline
 - `<leader>ghb`: blame current line
 - `]h`, `[h`, `]H`, `[H`: next, previous, last, and first Git hunk
-- `<leader>gi`, `<leader>gp`: GitHub issues and pull requests
 - `<leader>qs`, `<leader>qS`, `<leader>ql`: restore directory session, select a session, and restore the last session
 - `<leader>qd`: stop saving the session on exit
 - `gd`: go to definition
@@ -93,7 +91,7 @@ EDITOR=vim agx -e gemini-api-key.age
 - `gI`: go to implementation; `gi` uses Vim's native last-insert-position behavior
 - `gb`: jump back in the jumplist
 - `<leader>cr`: rename symbol
-- `<leader>cR`: rename current file with LSP-aware updates
+- `r` in Neo-tree: rename the selected file
 - `<leader>cl`: LSP information (`:checkhealth vim.lsp`)
 - `<leader>cS`: LSP references and definitions in Trouble
 - `<leader>ud`: toggle diagnostics
@@ -101,7 +99,7 @@ EDITOR=vim agx -e gemini-api-key.age
 - `<leader>xf`: toggle the diagnostic float for the current line
 - `<leader>xd`: open the diagnostics location list
 - `<leader>xX`, `<leader>xx`: current-buffer and workspace diagnostics in Trouble
-- `<leader>uh`, `<leader>ul`, `<leader>uS`, `<leader>uw`: toggle inlay hints, line numbers, smooth scrolling, and wrap
+- `<leader>uh`, `<leader>ul`, `<leader>uw`: toggle inlay hints, line numbers, and wrap
 - `<leader>cf`: format the buffer or visual selection through Conform, including Markdown and YAML with automatic formatting disabled
 
 ## Usage and rollout

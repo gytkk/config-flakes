@@ -87,22 +87,6 @@ vim.api.nvim_create_autocmd({ "InsertEnter", "TextChanged", "BufLeave", "FileCha
   end,
 })
 
-vim.api.nvim_create_autocmd("BufEnter", {
-  callback = function()
-    vim.schedule(function()
-      local win = vim.api.nvim_get_current_win()
-      if not vim.api.nvim_win_is_valid(win) then return end
-      local buf = vim.api.nvim_win_get_buf(win)
-      if vim.bo[buf].buftype == "" and vim.bo[buf].buflisted then
-        local whl = vim.wo[win].winhighlight
-        if whl and whl:find("Snacks") then
-          vim.wo[win].winhighlight = ""
-        end
-      end
-    end)
-  end,
-})
-
 vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI", "TermClose", "TermLeave" }, {
   nested = true, -- Let reload hooks run when checktime reloads synchronously.
   callback = function(event)

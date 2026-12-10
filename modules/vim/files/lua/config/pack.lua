@@ -5,7 +5,6 @@ local function gh(repo)
 end
 
 M.plugins = {
-  gh("folke/snacks.nvim"),
   gh("nvim-mini/mini.icons"),
   gh("nvim-mini/mini.ai"),
   gh("nvim-mini/mini.pairs"),
@@ -22,6 +21,10 @@ M.plugins = {
   gh("folke/lazydev.nvim"),
   gh("folke/ts-comments.nvim"),
   gh("nvim-lua/plenary.nvim"),
+  gh("MunifTanjim/nui.nvim"),
+  { src = gh("nvim-neo-tree/neo-tree.nvim"), version = "v3.x" },
+  gh("tpope/vim-fugitive"),
+  gh("3rd/image.nvim"),
   gh("nvim-telescope/telescope.nvim"),
   gh("rafamadriz/friendly-snippets"),
   gh("milanglacier/minuet-ai.nvim"),
@@ -71,7 +74,22 @@ function M.setup()
   vim.pack.add(M.plugins, { confirm = false })
 
   require("plugins.core").setup()
-  require("plugins.snacks").setup()
+  require("plugins.navigation").setup()
+  local function setup_images()
+    require("image").setup({
+      processor = "magick_cli",
+      integrations = {
+        markdown = { download_remote_images = false },
+        asciidoc = { enabled = false }, typst = { enabled = false },
+        neorg = { enabled = false }, syslang = { enabled = false },
+      },
+    })
+  end
+  if #vim.api.nvim_list_uis() > 0 then
+    setup_images()
+  else
+    vim.api.nvim_create_autocmd("UIEnter", { once = true, callback = setup_images })
+  end
   require("plugins.ui").setup()
   require("plugins.completion").setup()
   require("plugins.lsp").setup()

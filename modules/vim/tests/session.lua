@@ -100,8 +100,8 @@ local function check()
     local workspace = ...
     assert(vim.fn.getcwd() == workspace, "Restore the launching directory's session")
     assert(require("config.root").get(0) ~= workspace, "Fixture must restore a symlink into another project")
-    local explorers = Snacks.picker.get({ source = "explorer", tab = false })
-    assert(#explorers == 1 and explorers[1]:cwd() == workspace,
+    local state = require("neo-tree.sources.manager").get_state("filesystem")
+    assert(state.path == workspace and state.winid and vim.api.nvim_win_is_valid(state.winid),
       "Startup explorer must stay in the launching directory even when the restored file belongs to another project")
   ]], { workspace })
   vim.rpcrequest(child, "nvim_exec_lua", [[

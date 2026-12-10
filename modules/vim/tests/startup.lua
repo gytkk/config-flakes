@@ -4,7 +4,8 @@ require("persistence").stop()
 local function check()
   assert(package.loaded["lazy"] == nil and package.loaded["lazyvim"] == nil, "lazy.nvim and LazyVim must not be loaded")
   assert(package.loaded["noice"] == nil and package.loaded["lualine"] == nil, "noice and lualine must not be loaded")
-  assert(not Snacks.config.dashboard.enabled)
+  assert(not _G.Snacks and not package.loaded.snacks)
+  assert(vim.fn.exists(":Neotree") == 2 and vim.fn.exists(":Git") == 2 and #vim.api.nvim_get_runtime_file("lua/image/init.lua", false) == 1)
   assert(vim.g.colors_name and vim.g.colors_name ~= "tokyonight")
   assert(vim.bo.filetype == "markdown", "Open a Markdown or MDX fixture directly")
   assert(vim.b.autoformat == false)
@@ -23,7 +24,6 @@ local function check()
   assert(vim.o.foldlevelstart == 99)
   assert(vim.bo.formatexpr == "v:lua.require'conform'.formatexpr()")
   assert(vim.g.mapleader == " " and vim.g.maplocalleader == "\\")
-  assert(not Snacks.config.scroll.enabled)
   assert(vim.fn.exists(":MarkdownViewer") == 2)
   assert(vim.fn["mkdp#rpc#get_server_status"]() == -1, "Markdown preview must start only on request")
   assert(vim.wait(5000, function()
@@ -54,15 +54,12 @@ local function check()
   assert(evaluated:find("release-%f", 1, true), "Statusline must escape '%' in branch names: " .. evaluated)
   assert(not evaluated:lower():find("minuet", 1, true), "Statusline must not display Minuet status: " .. evaluated)
 
-  local file_ops = vim.lsp.config["*"].capabilities.workspace.fileOperations
-  assert(file_ops and file_ops.willRename and file_ops.didRename, "LSP fileOperations rename capabilities must be advertised")
-
   for lhs, desc in pairs({
     [" sR"] = "Resume", [" sr"] = "Search and Replace", [" s/"] = "Search History",
     [" sb"] = "Buffer Lines", [" fb"] = "Buffers", [" ,"] = "Buffers",
     [" cS"] = "LSP references/definitions/... (Trouble)",
     [" ud"] = "Toggle Diagnostics", [" uh"] = "Toggle Inlay Hints",
-    [" ul"] = "Toggle Line Numbers", [" uS"] = "Toggle Smooth Scroll", [" uw"] = "Toggle Wrap",
+    [" ul"] = "Toggle Line Numbers", [" uw"] = "Toggle Wrap",
   }) do
     assert(vim.fn.maparg(lhs, "n", false, true).desc == desc, "Unexpected mapping: " .. lhs .. " -> " .. vim.inspect(vim.fn.maparg(lhs, "n", false, true)))
   end
@@ -86,23 +83,31 @@ local function check()
   vim.api.nvim_set_current_dir(cwd .. "/modules/vim")
   assert(require("config.root").get(0) == root and require("config.root").get(0) ~= vim.fn.getcwd())
   local picked
-  local orig_files, orig_grep, orig_grep_word = Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word
   local telescope = require("telescope.builtin")
-  local orig_live_grep = telescope.live_grep
-  telescope.live_grep = function(opts) picked = { "live_grep", opts.cwd } end
-  Snacks.picker.files = function(opts) picked = { "files", opts.cwd } end
-  Snacks.picker.grep = function(opts) picked = { "grep", opts.cwd } end
-  Snacks.picker.grep_word = function(opts) picked = { "grep_word", opts.cwd } end
+  local original = {}
+  for _, key in ipairs({ "find_files", "live_grep" }) do
+    original[key] = telescope[key]
+    telescope[key] = function(opts) picked = { key, opts.cwd } end
+  end
   for _, case in ipairs({
-    { " ff", "files", root }, { " fF", "files", vim.fn.getcwd() },
-    { " /", "grep", root }, { " sg", "live_grep", root }, { " sG", "live_grep", vim.fn.getcwd() },
-    { " sw", "grep_word", root }, { " sW", "grep_word", vim.fn.getcwd() },
+    { " ff", "find_files", root }, { " fF", "find_files", vim.fn.getcwd() },
+    { " /", "live_grep", root }, { " sg", "live_grep", root }, { " sG", "live_grep", vim.fn.getcwd() },
+    { " sw", "live_grep", root }, { " sW", "live_grep", vim.fn.getcwd() },
   }) do
     vim.fn.maparg(case[1], "n", false, true).callback()
     assert(vim.deep_equal(picked, { case[2], case[3] }), "Incorrect search scope for " .. case[1] .. ": " .. vim.inspect(picked))
   end
-  Snacks.picker.files, Snacks.picker.grep, Snacks.picker.grep_word = orig_files, orig_grep, orig_grep_word
-  telescope.live_grep = orig_live_grep
+  telescope.live_grep = function(opts) picked = opts end
+  vim.fn.maparg(" sw", "n", false, true).callback()
+  assert(vim.tbl_contains(picked.additional_args, "--word-regexp"))
+  vim.cmd("new")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo.bar", "next" })
+  vim.cmd("normal! ggVj")
+  vim.fn.maparg(" sW", "x", false, true).callback()
+  assert(picked.default_text == [[foo\.bar\nnext]] and vim.tbl_contains(picked.additional_args, "--multiline"))
+  vim.cmd([[execute "normal! \<Esc>"]])
+  vim.cmd("bwipeout!")
+  for key, fn in pairs(original) do telescope[key] = fn end
   vim.api.nvim_set_current_dir(cwd)
 
   -- Save vs manual formatting policy

@@ -42,30 +42,6 @@ local function closeSessionBlankWindows()
   end
 end
 
-local function openStartupExplorer(cwd)
-  if #Snacks.picker.get({ source = "explorer", tab = false }) > 0 then return end
-
-  local current_win = vim.api.nvim_get_current_win()
-  Snacks.explorer({ cwd = cwd })
-
-  vim.defer_fn(function()
-    if vim.api.nvim_win_is_valid(current_win) and not vim.w[current_win].snacks_layout then
-      vim.api.nvim_set_current_win(current_win)
-    else
-      for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.api.nvim_win_is_valid(win)
-            and vim.api.nvim_win_get_config(win).relative == ""
-            and not vim.w[win].snacks_layout
-        then
-          vim.api.nvim_set_current_win(win)
-          break
-        end
-      end
-    end
-    vim.api.nvim_exec_autocmds("User", { pattern = "StartupExplorerReady", modeline = false })
-  end, 50)
-end
-
 function M.setup()
   local launch_cwd = vim.fn.getcwd()
 
@@ -108,11 +84,13 @@ function M.setup()
       local ok, persistence_module = pcall(require, "persistence")
       if ok and hasCurrentSession(persistence_module) then
         persistence_module.load()
-        openStartupExplorer(launch_cwd)
+        require("plugins.navigation").tree(launch_cwd, "show")
+        vim.api.nvim_exec_autocmds("User", { pattern = "StartupExplorerReady", modeline = false })
         return
       end
 
-      Snacks.explorer({ cwd = launch_cwd })
+      require("plugins.navigation").tree(launch_cwd, "focus")
+      closeSessionBlankWindows()
     end),
   })
 end
