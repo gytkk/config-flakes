@@ -43,6 +43,7 @@
     homeDirectory = "/Users/gyutak";
     profile = "devsisters";
     homeModules = [
+      ({ pkgs, ... }: { home.packages = [ pkgs.ollama ]; })
       ./base/devsisters/session-mining.nix
       ./base/hindsight-client.nix
     ];
