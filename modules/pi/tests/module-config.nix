@@ -19,7 +19,7 @@ let
       config = { };
       username = "test";
       homeDirectory = "/home/test";
-    }).modules.pi.settingsFile;
+    }).modules.pi.settingsFile or defaultSettings;
   evaluate =
     {
       herdrEnabled ? true,
@@ -97,7 +97,7 @@ in
         (import ../../../systems/base/jari/home.nix {
           inherit lib pkgs;
           config = { };
-        }).modules.pi.settingsFile;
+        }).modules.pi.settingsFile or defaultSettings;
       installPackage = false;
       launchEnvironment = {
         enable = true;

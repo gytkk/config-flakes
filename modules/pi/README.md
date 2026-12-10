@@ -9,7 +9,7 @@ symlinks.
 
 | Repository path | Runtime path | Purpose |
 | --- | --- | --- |
-| `modules/pi/files/settings.json`, `modules/pi/files/settings-devsisters.json`, and `modules/pi/default.nix` | `~/.pi/agent/settings.json` | General settings and package selection merged into a device-local writable file |
+| `modules/pi/files/settings.json` and `modules/pi/default.nix` | `~/.pi/agent/settings.json` | General settings and package selection merged into a device-local writable file |
 | `files/web-search.json` | `~/.pi/web-search.json` | Web Access defaults |
 | `modules/pi/files/interactive-shell.json` | `~/.pi/agent/interactive-shell.json` | Lean, on-demand shell tools; semantic transmission disabled |
 | `modules/pi/files/lens.json` | `~/.pi-lens/config.json` | Lens policy and LSP launcher overrides |
@@ -29,13 +29,13 @@ The module also installs:
 
 When session recording and its Pi provider are enabled, Home Manager installs a shutdown extension without changing Pi settings. It passes only the persisted session's ID and path to the [session recorder](../agent-session-record/README.md). `--no-session` and session files outside the default store are skipped.
 
-`settings.json` is a private, writable regular file on each machine, not a checkout symlink. The Devsisters MacBook, Mac Studio, and Jari worker select `modules/pi/files/settings-devsisters.json`. The parent and native subagents default to `claude-sdk/claude-opus-5-5`, subagents allow both `claude-sdk/*` and `anthropic/*` and reject other providers, and bundled external CLI runners are disabled. Sign in with Claude Code on each Devsisters device. Trusted project settings can override these device defaults. Jari keeps its worker-pinned Pi binary. Other devices use `modules/pi/files/settings.json`.
+`settings.json` is a private, writable regular file on each machine, not a checkout symlink. All devices, including the Devsisters Macs and Jari worker, inherit the model and subagent defaults from `modules/pi/files/settings.json`. Trusted project settings can override these defaults. Jari keeps its worker-pinned Pi binary.
 
 Nix combines the selected settings with the `extensionPackages` selection in `modules/pi/default.nix` to generate the common settings. Home Manager merges these into the local file before linking the new generation; common top-level keys take precedence, while other local keys are preserved except the retired managed `powerline`, `bashMode`, and `workingVibe` keys. Pi creates `deviceId` on first ChatGPT login and keeps it, `trackingId`, and `lastChangelogVersion` local. The sync rejects these fields in common settings. Existing symlink installations are migrated without writing their local state back to the checkout.
 
 `/settings` and package commands modify only the local settings file. Changes to managed keys last until the next Home Manager application; edit the selected settings file for general defaults or `extensionPackages` in `modules/pi/default.nix` for package selection. Close Pi before applying Home Manager to avoid concurrent settings writes. Other mutable configuration still uses out-of-store symlinks. Generated instructions and common settings change only after applying Home Manager.
 
-This repository's `.pi/settings.json` keeps Astra as the primary model for trusted sessions but leaves `subagents` unset. Children therefore use the device's model scope and role assignments, including Opus panelists on Devsisters devices.
+This repository's `.pi/settings.json` keeps Astra as the primary model for trusted sessions but leaves `subagents` unset. Children therefore use the shared model scope and role assignments.
 
 ## Extension selection
 
@@ -76,7 +76,7 @@ Apply Home Manager manually to install the extension, then restart Pi or run `/r
 
 `files/settings.json` currently selects:
 
-- `openai/gpt-6.2-sol` with `medium` thinking
+- `openai/gpt-6.2-astra` with `high` thinking
 - the generated `one-half-light` theme
 - a startup header without the loaded-resource listing
 - a local status border directly above the open `╰─` prompt; the editor reserves three columns for the prompt while output padding stays at one column
@@ -111,7 +111,7 @@ Run `/login openai` in Pi and choose `Sign in with ChatGPT`, then approve the br
 pi auth check --provider openai --json --no-refresh
 ```
 
-Outside Devsisters, the parent and all enabled delegated roles default to `openai/gpt-6.2-sol` through the ChatGPT login. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
+The parent defaults to `openai/gpt-6.2-astra` through the ChatGPT login. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
 
 ### Claude subscription
 
@@ -142,11 +142,11 @@ notes because Pi packages execute with the permissions of the Pi process.
 
 `pi-subagents` loads only its extension; shared skills and the Pi adapter own delegation guidance instead of bundled skills and prompt templates. It uses packaged agents plus local `researcher`, `reviewer`, and `worker` definitions with profile-specific model routing. Delegation defaults to foreground and stores artifacts under the parent Pi session. Foreground runs and single-agent background runs have a default runtime limit of 120 minutes. An explicit run timeout or single-agent timeout overrides this default. Authorized tasks may use parallel or background children, isolated worktrees, and review/feedback follow-ups through explicit native resume. Nested delegation, workflow scripts, missions, schedules, automatic resume on reload, and the generic `delegate` agent remain disabled. Tool activation stays dynamic through `subagents_enable`.
 
-The Pi adapter requests two independent `proposer` runs before substantive design or implementation and a `panel-reviewer` before patch completion. Both profiles use fresh context and file inspection without shell or editing tools. The parent supplies the diff and runs checks. These are instruction defaults, not runtime gates. Both roles select `openai/gpt-6.2-sol` in the default settings and `anthropic/claude-opus-5-5` in Devsisters settings, independently of the parent model. The existing general-purpose `reviewer` remains separate.
+The Pi adapter requests two independent `proposer` runs before substantive design or implementation and a `panel-reviewer` before patch completion. Both profiles use fresh context and file inspection without shell or editing tools. The parent supplies the diff and runs checks. These are instruction defaults, not runtime gates. Both roles select `openai/gpt-6.2-astra` in the shared settings, independently of the parent model. The existing general-purpose `reviewer` remains separate.
 
 Pi uses native subagents regardless of the terminal. For manual Herdr launches, Home Manager generates `~/.config/herdr-core/templates/proposer.md` and `panel-reviewer.md` from each profile's description, instructions, and tools and from the active settings' model and thinking level, so `hc run proposer "<task>"` and `hc run panel-reviewer "<task>"` start Pi with the role's model, thinking level, and inspection tools. The template starts Pi with `PI_SUBAGENT_CHILD=1` and only `read`, `grep`, `find`, and `ls`. It does not reproduce the profile's system-prompt replacement or its exclusion of global context: the child keeps Pi's default system prompt and loads the global `AGENTS.md`, so the template tells it to start no agents. Such a child has no shell and cannot run `hc send`; the parent waits with `hc wait --children all` and collects the reply with `hc read`.
 
-In the default profile, all enabled roles use `openai/gpt-6.2-sol`. The researcher loads its web tools; children do not load the ACP provider through subagent-only extensions. The model allowlist permits explicit overrides to the configured OpenAI chat models.
+Subagents default to `openai/gpt-6.2-astra`; the scout selects `openai/gpt-6.2-sol`. The researcher loads its web tools; children do not load the ACP provider through subagent-only extensions. The model allowlist permits explicit overrides to the configured OpenAI chat models.
 
 The packaged `planner` and `oracle` defaults are overridden to fresh context. The local researcher, reviewer, and worker also use fresh context. Use an explicit `context: "fork"` only when the child genuinely needs the parent transcript; otherwise pass a compact task contract. The researcher skips inherited project instructions because its role prompt and research task provide its operating context. Other agents retain repository instruction inheritance, but fresh children exclude the operator's global context and skills catalog unless explicitly configured otherwise. The child runtime also excludes the operator's `APPEND_SYSTEM.md`; a parent must pass relevant constraints in the task contract rather than assume its whole prompt is inherited. When a child persists a substantial artifact, prefer `outputMode: "file-only"` so the full result is not injected back into the parent context.
 

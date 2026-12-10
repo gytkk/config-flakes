@@ -32,19 +32,8 @@ test("activation settings combine general settings with the explicit package sel
   expect(moduleConfig.enabled.activation).toEqual({ before: ["linkGeneration"], after: ["writeBoundary"] });
 });
 
-test.each(["devsisters", "jari"])("%s keeps Anthropic routing with the shared package selection", (environment: string) => {
-  const { defaultProvider, defaultModel, packages, subagents } = moduleConfig[environment].settings;
-  expect([defaultProvider, defaultModel]).toEqual(["anthropic", "claude-opus-5-5"]);
-  expect(packages).toEqual(settings.packages);
-  expect(subagents.defaultModel).toBe("anthropic/claude-opus-5-5");
-  expect(subagents.agentOverrides.worker.model).toBeUndefined();
-  expect(subagents.modelScope).toEqual({ enforce: true, strict: true, allow: ["claude-sdk/*", "anthropic/*", "openai/*"] });
-  for (const name of ["proposer", "panel-reviewer"]) {
-    expect(subagents.agentOverrides[name].model).toBe("anthropic/claude-opus-5-5");
-  }
-  for (const role of Object.values(subagents.agentOverrides) as { model?: string }[]) {
-    if (role.model) expect(role.model).toMatch(/^anthropic\//);
-  }
+test.each(["devsisters", "jari"])("%s inherits the shared Pi settings", (environment: string) => {
+  expect(moduleConfig[environment].settings).toEqual(settings);
 });
 
 test("interactive shell uses managed lean, deferred, local-only configuration", () => {
