@@ -245,7 +245,7 @@ For Right Command Korean/English switching on the MacBook and Mac Studio, instal
 
 ## Ghostty config
 
-The shared `modules.commonTheme` default is `one-half-light` for Ghostty, Herdr, K9s, Neovim, Starship, and tmux. Zed and Pi select the same generated theme in their own settings. Its background and panel colors use cool whites and grays to avoid a yellow cast. See the [canonical themes documentation](themes/README.md#nix-integration) for export and installation behavior.
+The shared `modules.commonTheme` default is `one-half-light` for Ghostty, Herdr, K9s, Neovim, Starship, and tmux. Pi selects the same generated theme in its own settings. Its background and panel colors use cool whites and grays to avoid a yellow cast. See the [canonical themes documentation](themes/README.md#nix-integration) for export and installation behavior.
 
 [Herdr](modules/herdr/README.md) uses generated custom colors with readable secondary text and darker gray backgrounds for the current space and agent in One Half Light, while preserving green running status icons under Ghostty's minimum contrast setting. [Claude Code](modules/claude/README.md) uses its built-in light theme in fullscreen mode; [Git Delta](modules/git/README.md) uses a terminal palette theme configured for light backgrounds. Ghostty's generated One Half Light theme reduces the fading of dim text. [Codex](modules/codex/README.md) uses its built-in `one-half-light` syntax theme because the canonical pipeline has no Codex export.
 
@@ -256,15 +256,6 @@ Ghostty opens new windows maximized to the current monitor's available area. On 
 The [Neovim module](modules/vim/README.md) configures the default Neovim package from pinned nixpkgs with Neovim 0.12's built-in `vim.pack`, `vim._core.ui2` message/cmdline UI, native global statusline, Nix-installed language servers, shared themes, and personal Lua settings. The [keymap reference](modules/vim/README.md#notable-keymaps) covers explorer, picker, Git, LSP, diagnostic, and formatting mappings, including `<Space>sR` to resume search and `<Space>sr` to search and replace. [Root detection and editing options](modules/vim/README.md#root-and-editing-defaults) use project-root searches and automatic writes during eligible commands, with all folds open in new buffers and restored sessions. Bare `vi` restores the working directory's session and opens its explorer at that directory. The native statusline displays mode, Git branch, path, diagnostics, filetype, and cursor position without Minuet status, and manual formatting uses Conform directly. Blink displays ordinary completions in its menu, while Minuet automatically shows Gemini 3.8 Flash suggestions as dimmed inline text. `<Tab>` accepts a visible AI suggestion before falling back to ordinary completion. See the module's [rollout instructions](modules/vim/README.md#usage-and-rollout) when applying the configuration.
 
 `H` and `L` use Vim's native screen-top and screen-bottom motions with a two-line `scrolloff` margin; `[b` and `]b` switch Neovim buffers.
-
-## Zed config
-
-- Zed is managed through the [Zed module](modules/zed/README.md).
-- Scala syntax support remains installed, with its language server disabled.
-- On macOS and non-WSL Linux, `home-manager switch` installs `~/.config/zed/settings.json` and `keymap.json` as out-of-store symlinks to the repo, and exposes the entire `themes/exports/zed` directory at `~/.config/zed/themes`.
-- That means mutable settings can switch between generated theme names without requiring another switch just to materialize a newly referenced theme file.
-- On WSL hosts, activation stages settings, keymaps, and generated themes before replacing files in the Windows Zed config directory. Each changed file keeps its previous contents in a `.bak` file; dry-run makes no changes.
-- The checked-in defaults point both light and dark mode at the generated `One Half Light` theme.
 
 ## Herdr config
 
@@ -416,7 +407,7 @@ The profile deliberately leaves these to jari or off:
 - GitHub credentials and `~/.gitconfig`. Git uses the credential helper from jari's `/etc/gitconfig`; Home Manager only writes `~/.config/git/config`, and values jari wrote to `~/.gitconfig` take precedence.
 - OpenAI and Databricks agenix secrets and the Databricks OpenTelemetry export. Enrolling a worker for Hindsight does not grant access to either credential: `with-openai` and AI commit subjects are not installed, and Neovim's AI suggestions are manual-only and report the missing key.
 - Scheduled Nix garbage collection. The `jari` user has no systemd user session; run `nix-collect-garbage --delete-older-than 14d` when needed.
-- GUI modules (Ghostty, Zed, Windows Terminal) and the `ko_KR.UTF-8` locale, which workers do not ship; the environment uses `C.UTF-8`.
+- GUI modules (Ghostty and Windows Terminal) and the `ko_KR.UTF-8` locale, which workers do not ship; the environment uses `C.UTF-8`.
 
 ## NixOS
 

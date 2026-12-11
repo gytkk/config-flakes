@@ -33,7 +33,6 @@ let
 
   commonOverlays = [
     inputs.copyparty.overlays.default
-    inputs.nix-zed-extensions.overlays.default
     localAppsOverlay
     inputs.niri.overlays.niri
     nixpkgsVersionsOverlay

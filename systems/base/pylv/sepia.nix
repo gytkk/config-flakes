@@ -7,9 +7,6 @@
     pkgs.google-cloud-sdk
   ];
 
-  # 서버 환경에서 불필요한 GUI 모듈 비활성화
-  modules.zed.enable = false;
-
   # pi-mote 웹 프런트엔드 GHCR 자동 업데이터
   xdg.dataFile = {
     "mote-web-updater/compose.yaml".source = ./mote-web-updater/compose.yaml;

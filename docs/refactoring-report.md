@@ -16,7 +16,7 @@
 
 ### 현재 누적된 4대 구조적 병목
 1. **과도기 마이그레이션 잔재의 중첩**: 저장소 개명(`ws` → `nix-flakes` → `config-flakes`), 은퇴한 도구(`OMP`, `OpenClaw`, 구 `tmux` 에이전트 상태 표시), 미완료된 스킬 전환으로 동결되어 있던 레거시 렌더러가 코드·빌드·문서 전반에 남아 수정 비용을 높이고 있습니다.
-2. **비결정적이고 무거운 `home-manager switch` Activation**: 활성화 단계에서 `curl | bash` 실행, 다수의 네트워크 호출, `sudo` 실행, WSL 9P 파일시스템으로의 12개 확장 전체 복사 등이 매번 수행되어 속도 저하, 오프라인 실패, `--dry-run` 오염을 유발합니다.
+2. **비결정적이고 무거운 `home-manager switch` Activation**: 활성화 단계에서 `curl | bash` 실행, 다수의 네트워크 호출, `sudo` 실행 등이 매번 수행되어 속도 저하, 오프라인 실패, `--dry-run` 오염을 유발합니다.
 3. **프로필·플랫폼·빌더 경계 누수**: 사내(`devsisters`) 설정이 개인(`pylv`) 환경에 섞여 있거나, macOS 전용 경로가 Linux에 생성되고, Home Manager 조립 로직이 3곳으로 갈라져 NixOS 호스트의 standalone 평가와 실제 시스템 평가 결과가 다릅니다.
 4. **검증 파이프라인 공백과 '변경 로그형' 문서 비대화**: PR 시점에 루트 Nix 포맷, 문서 링크, `agent-core/`·`themes/` 테스트를 실행하는 CI가 없으며(기존 `.github/workflows/apps-ci.yml`에도 죽은 트리거 존재), 문서는 과거 마이그레이션 내역이 계속 덧붙여져 약 3,000줄 이상으로 비대해지면서 실제 설정값과 불일치가 발생하고 있습니다.
 
@@ -99,11 +99,10 @@
 
 2. **죽은 코드 제거 및 쉘·WSL 체감 성능 개선**
    - **`tmux` 구 에이전트 상태 폴링 삭제**: 모든 에이전트가 Herdr로 전환되어 `tmux-agent-status`나 `agent-run`을 호출하는 곳이 전혀 없는데도, [modules/tmux/default.nix](../modules/tmux/default.nix#L24-L36)가 3개 래퍼를 설치하고 [generate.py](../themes/generate.py#L1308-L1313)가 모든 tmux 테마에 `#(tmux-agent-window-status #{window_id})`를 심어 상태줄 갱신마다 창 개수만큼 bash를 띄우고 있습니다. 즉시 제거하고 연결되지 않은 고아 파일 [statusline.conf](../modules/tmux/files/statusline.conf#L1-L23)의 비색상 레이아웃 옵션은 `modules/tmux/files/tmux.conf`로 흡수합니다.
-   - **WSL Zed 확장 복사 스킵 및 스테이징 헬퍼 통합**: `modules/zed/`의 [default.nix](../modules/zed/default.nix#L128-L140)는 설정 파일과 달리 확장 디렉터리 12개를 비교 없이 매 switch마다 느린 WSL2 `/mnt/c` 경로로 `cp -rL` 복사합니다. `extensionsDir` 스토어 경로를 마커 파일에 기록해 동일할 때 건너뛰게 하고, `modules/zed/`, `modules/windows-terminal/`, `modules/herdr-app/` 3곳에 중복된 WSL 원자적 교체·백업(`.home-manager.bak`)과 Windows 사용자 경로 구성을 공통 헬퍼로 묶습니다.
    - **Zsh 시작 지연 제거**: 매 탭마다 서브프로세스를 띄우는 `eval "$(uv generate-shell-completion zsh)"`([modules/zsh/default.nix](../modules/zsh/default.nix#L234-L237))를 Nix 빌드 시점 완결 파일 생성으로 바꾸고, 더 이상 쓰지 않는 Git `filter.codex-clean`([modules/git/default.nix](../modules/git/default.nix#L89-L92))을 삭제합니다.
 
 3. **모듈 옵션·패키지 소유권·LSP 일관화**
-   - `zed`, `lsp`만 모듈 내부에서 `default = true`를 쓰는 예외를 없애 모든 모듈이 `lib.mkEnableOption`(기본 `false`)을 쓰고 `systems/base/default.nix`가 기본 활성화를 결정하도록 통일합니다.
+   - `lsp`만 모듈 내부에서 `default = true`를 쓰는 예외를 없애 모든 모듈이 `lib.mkEnableOption`(기본 `false`)을 쓰고 `systems/base/default.nix`가 기본 활성화를 결정하도록 통일합니다.
    - `systems/base/default.nix`에 직접 들어 있는 `pkgs.hunk`, `herdr-core` 링크 등을 각 모듈로 옮기고, 모든 에디터·에이전트에서 비활성화했는데도 설치 중인 `pyright`([modules/lsp/default.nix](../modules/lsp/default.nix#L45)) 제거 및 Neovim 포매터(`biome`, `prettier`) 패키지 소유권 명시를 정리합니다.
 
 ---
@@ -154,7 +153,7 @@ flowchart LR
 | | **2-C. `agent-core` 레거시 렌더러 즉시 제거 및 로컬 스킬 해금** | `agent-core/{manifest.toml,src,skills,schema,nix}`, [당시 `openai-decisions` 원본](https://github.com/gytkk/config-flakes/blob/15b99406d203d0131b3fe61185dbd5ece7e898b4/agent-core/skills/openai-decisions/SKILL.md) | `uv run --project agent-core -m pytest agent-core/tests`, `uv run --project agent-core agent-core check` |
 | **Phase 3**<br>코어 Nix & 모듈 통합 | **3-A. Flake 입력·오버레이·패키지 이중 평가 정리** | `flake.nix`, `outputs.nix`, `lib/pkgs/{default,lsp}.nix`, `packages/flake.lock`, `modules/{pi,lsp}/` | `nix flake check ./packages --no-build`, 주요 시스템 `home.packages` 목록 `nix eval` |
 | | **3-B. HM 빌더 일원화(`inventory.nix` 기반 Standalone 일치화) 및 시크릿·네트워크 추출** | `lib/`, `systems/inventory.nix`, `systems/base/`, `systems/hosts/pylv-sepia/`, `modules/openai-api/`, `modules/nixos/` | `nix flake check --no-build` 및 NixOS↔Standalone HM 타겟 비교 `nix eval` |
-| | **3-C. 공통 런타임 추출 (Herdr 워처, WSL 스테이징, 번역기)** | `modules/herdr/`, `modules/{claude,codex,pi}/`, `modules/{zed,windows-terminal,herdr-app}/`, `modules/zsh/`(uv completion 빌드화) | `bun test`, `scripts/tests`, WSL·Darwin 모듈 활성화 스크립트 단위 테스트 |
+| | **3-C. 공통 런타임 추출 (Herdr 워처, WSL 스테이징, 번역기)** | `modules/herdr/`, `modules/{claude,codex,pi}/`, `modules/{windows-terminal,herdr-app}/`, `modules/zsh/`(uv completion 빌드화) | `bun test`, `scripts/tests`, WSL·Darwin 모듈 활성화 스크립트 단위 테스트 |
 | | **3-D. `packages/` 업데이터 공통화 및 `themes/` 정합성 개선** | `packages/scripts/`, `packages/apps/*/update.sh`, `themes/{validate,check_templates,generate}.py`, `modules/{pi,herdr}/` | `packages/tests/*.sh`, `themes/` 전체 검증 및 유닛 테스트 |
 | **Phase 4**<br>에이전트 모듈 & 문서 개편 | **4-A. 에이전트 Activation 안전장치 및 `install-agent-skills` 개선** | `modules/{agent-skills,claude,codex,pi}/`, `scripts/install-agent-skills.py`(백업 정리·재시도 보강, `latest-default-branch` 유지) | `uv run --project agent-core -m pytest scripts/tests`, 각 런타임 모듈 activation 테스트 |
 | | **4-B. `agent-session-record` 모듈 분할 및 스트리밍 최적화** | `modules/agent-session-record/files/*.py` | `modules/agent-session-record/tests` pytest 스위트 |

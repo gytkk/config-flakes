@@ -85,7 +85,6 @@ in
     # Headless worker
     ghostty.enable = lib.mkForce false;
     windowsTerminal.enable = lib.mkForce false;
-    zed.enable = lib.mkForce false;
 
     # A worker has no age identity, so the key cannot be decrypted.
     openaiApi.enable = lib.mkForce false;

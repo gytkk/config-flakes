@@ -56,7 +56,6 @@ in
     ../../modules/ttt
     ../../modules/vim
     ../../modules/windows-terminal
-    ../../modules/zed
     ../../modules/zsh
   ];
 
@@ -92,7 +91,6 @@ in
       ttt.enable = lib.mkDefault true;
       vim.enable = lib.mkDefault true;
       windowsTerminal.enable = lib.mkDefault true;
-      zed.enable = lib.mkDefault true;
       zsh.enable = lib.mkDefault true;
     };
 
