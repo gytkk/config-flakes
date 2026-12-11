@@ -30,6 +30,26 @@ class DocumentTargetTest(unittest.TestCase):
             self.assertIsNone(document(".", cwd))
             self.assertIsNone(document("missing", cwd))
 
+    def test_plain_paths_with_one_korean_particle(self):
+        with tempfile.TemporaryDirectory() as root:
+            cwd = Path(root).resolve()
+            (cwd / "evals").mkdir()
+            path = cwd / "evals/README.md"
+            path.touch()
+            (cwd / "evals/README.md으").touch()  # Removing only 로 would select the wrong file.
+            korean = cwd / "설계.md"
+            korean.touch()
+            for suffix in ("을", "를", "은", "는", "이", "가", "와", "과", "에", "에서", "로", "으로"):
+                with self.subTest(suffix=suffix):
+                    self.assertEqual(document("evals/README.md" + suffix, cwd), (path, 1))
+            self.assertEqual(document("설계.md를", cwd), (korean, 1))
+            self.assertEqual(document("evals/README.md:42를", cwd), (path, 42))
+            for raw in ("evals/README.md를를", "evals/README.md한", "missing.md를", path.as_uri() + "를"):
+                self.assertIsNone(document(raw, cwd))
+            literal = cwd / "evals/README.md를"
+            literal.touch()
+            self.assertEqual(document("evals/README.md를", cwd), (literal, 1))
+
     def test_does_not_follow_links_out_of_the_clicked_checkout(self):
         with tempfile.TemporaryDirectory() as root:
             cwd = Path(root).resolve() / "checkout"
@@ -37,5 +57,5 @@ class DocumentTargetTest(unittest.TestCase):
             outside = cwd.parent / "private.md"
             outside.write_text("# Private")
             (cwd / "link.md").symlink_to(outside)
-            for target in ["../private.md", "link.md", "file://elsewhere/private.md", "https://example.org/x.md", "%00.md"]:
+            for target in ["../private.md", "link.md", "../private.md를", "link.md를", "file://elsewhere/private.md", "https://example.org/x.md", "%00.md"]:
                 self.assertIsNone(document(target, cwd))

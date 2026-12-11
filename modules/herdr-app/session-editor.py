@@ -7,7 +7,26 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 
+KOREAN_PARTICLES = ("에서", "으로", "을", "를", "은", "는", "이", "가", "와", "과", "에", "로")
+DIAGNOSTIC = re.compile(r"(.+?):([1-9][0-9]{0,7})(?:[:-][1-9][0-9]{0,7})?")
+
+
 def document(raw, cwd):
+    target = resolve_document(raw, cwd)
+    if target is not None or not raw:
+        return target
+    for particle in KOREAN_PARTICLES:
+        if raw.endswith(particle):
+            candidate = raw.removesuffix(particle)
+            diagnostic = DIAGNOSTIC.fullmatch(candidate)
+            name = diagnostic[1] if diagnostic else candidate
+            if name.startswith("//") or urlsplit(name).scheme:
+                return None
+            return resolve_document(candidate, cwd)
+    return None
+
+
+def resolve_document(raw, cwd):
     if not raw or any(ord(char) < 32 or ord(char) == 127 for char in raw):
         return None
 
@@ -23,7 +42,7 @@ def document(raw, cwd):
         literal = existing(raw)
         if literal:
             return literal, 1
-        diagnostic = re.fullmatch(r"(.+?):([1-9][0-9]{0,7})(?:[:-][1-9][0-9]{0,7})?", raw)
+        diagnostic = DIAGNOSTIC.fullmatch(raw)
         if diagnostic and (path := existing(diagnostic[1])):
             return path, int(diagnostic[2])
     url = urlsplit(raw)
