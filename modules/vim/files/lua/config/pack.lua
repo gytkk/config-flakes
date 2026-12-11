@@ -16,7 +16,6 @@ M.plugins = {
   },
   gh("folke/which-key.nvim"),
   gh("folke/trouble.nvim"),
-  gh("MagicDuck/grug-far.nvim"),
   gh("folke/todo-comments.nvim"),
   gh("folke/lazydev.nvim"),
   gh("folke/ts-comments.nvim"),

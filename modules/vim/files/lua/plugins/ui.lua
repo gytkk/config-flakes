@@ -29,18 +29,6 @@ function M.setup()
   map("n", "<leader>xX", "<cmd>Trouble diagnostics toggle filter.buf=0<cr>", { desc = "Buffer Diagnostics (Trouble)" })
   map("n", "<leader>cS", "<cmd>Trouble lsp toggle<cr>", { desc = "LSP references/definitions/... (Trouble)" })
 
-  require("grug-far").setup({})
-  map({ "n", "x" }, "<leader>sr", function()
-    local grug = require("grug-far")
-    local ext = vim.bo.buftype == "" and vim.fn.expand("%:e")
-    grug.open({
-      transient = true,
-      prefills = {
-        filesFilter = ext and ext ~= "" and "*." .. ext or nil,
-      },
-    })
-  end, { desc = "Search and Replace" })
-
   require("todo-comments").setup({})
 end
 

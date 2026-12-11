@@ -74,7 +74,6 @@ EDITOR=vim agx -e gemini-api-key.age
 - `<leader>/`: Telescope live grep at the project root
 - `<leader>sw`, `<leader>sW`: grep word or visual selection at the project root or working directory
 - `<leader>sR`: resume the previous Telescope picker with its query and scope
-- `<leader>sr`: search and replace (`grug-far.nvim`)
 - `<leader>sb`: search lines in the current buffer
 - `<leader>s/`: search history
 - `<leader>gs`, `<leader>gb`, `<leader>gd`, `<leader>gS`: Fugitive status, Telescope branches, Fugitive file diff, and Telescope stash
