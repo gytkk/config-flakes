@@ -335,6 +335,9 @@ function M.setup()
   hl("@lsp.type.decorator", { fg = p.syntax_attribute })
   hl("@lsp.mod.deprecated", { strikethrough = true })
 
+  -- Plugin: flash.nvim
+  hl("FlashLabel", { fg = p.bg, bg = p.fg, bold = true })
+
   -- Plugin: GitSigns
   hl("GitSignsAdd", { fg = p.green })
   hl("GitSignsChange", { fg = p.yellow })

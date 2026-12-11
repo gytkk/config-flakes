@@ -357,6 +357,9 @@ function M.setup()
   hl("IblIndent", { fg = "#383838" })
   hl("IblScope", { fg = "#424242" })
 
+  -- Plugin: flash.nvim
+  hl("FlashLabel", { fg = p.bg, bg = p.fg, bold = true })
+
   -- Plugin: GitSigns
   hl("GitSignsAdd", { fg = p.green })
   hl("GitSignsChange", { fg = p.yellow })

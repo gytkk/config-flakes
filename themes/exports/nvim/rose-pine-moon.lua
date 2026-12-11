@@ -338,6 +338,9 @@ function M.setup()
   -- Override groups
   hl("@tag", { fg = "#9ccfd8" })
 
+  -- Plugin: flash.nvim
+  hl("FlashLabel", { fg = p.bg, bg = p.fg, bold = true })
+
   -- Plugin: GitSigns
   hl("GitSignsAdd", { fg = p.green })
   hl("GitSignsChange", { fg = p.yellow })

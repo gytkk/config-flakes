@@ -11,6 +11,19 @@
   ],
   "sections": [
     {
+      "name": "flash.nvim",
+      "groups": [
+        {
+          "group": "FlashLabel",
+          "attrs": {
+            "fg": "$bg",
+            "bg": "$fg",
+            "bold": true
+          }
+        }
+      ]
+    },
+    {
       "name": "GitSigns",
       "groups": [
         {
