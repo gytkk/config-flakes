@@ -1,5 +1,5 @@
 builtins.fetchGit {
   url = "https://github.com/gytkk/trading-agent.git";
-  ref = "main";
-  rev = "944c1d53d33a88adb581f99188918c33f3fe392e";
+  ref = "fix/sepia-sqlite";
+  rev = "2e3035b9957384140576721bccaf818a170a3033";
 }
