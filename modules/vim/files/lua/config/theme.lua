@@ -20,6 +20,17 @@ local function load_exported_theme(theme_name)
     return false, setup_err
   end
 
+  if vim.env.HC_TERMINAL_ID or vim.env.HERDR_PANE_ID then
+    local canvas = vim.api.nvim_get_hl(0, { name = "Normal" }).bg
+    for _, group in ipairs({ "Normal", "NormalNC", "SignColumn", "FoldColumn", "MsgArea", "MsgSeparator", "TabLineSel" }) do
+      local hl = vim.api.nvim_get_hl(0, { name = group })
+      if canvas and hl.bg == canvas then
+        hl.bg = nil
+        vim.api.nvim_set_hl(0, group, hl)
+      end
+    end
+  end
+
   return true
 end
 

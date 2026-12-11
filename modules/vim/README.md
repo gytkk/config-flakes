@@ -8,7 +8,7 @@ Home Manager links `nvim/lua/config`, `nvim/lua/plugins`, and `nvim/nvim-pack-lo
 
 Plugin revisions are recorded in the [repository lockfile](files/nvim-pack-lock.json), which `vim.pack` reads and updates in place through the out-of-store symlink. On first launch (or headless startup), `vim.pack.add()` installs any missing plugins at their locked revisions. To align already-installed plugins with a committed lockfile, run `:lua vim.pack.update(nil, { target = "lockfile" })` and restart Neovim. To update plugins, run `:lua vim.pack.update()`, review the confirmation buffer, write to accept, and commit the resulting diff in `modules/vim/files/nvim-pack-lock.json`.
 
-The module exposes every generated colorscheme from `themes/exports/nvim/`, loads the selected shared theme, and falls back to `one-half-light` if its export is missing. Vira Graphene follows the original editor's syntax and UI colors through a theme override, with comments brightened to `#676767` and selection set to `#545454`. Neovim cannot alpha-blend a Visual highlight background. See the [canonical theme resolution rules](../../themes/README.md#resolution-rules).
+The module exposes every generated colorscheme from `themes/exports/nvim/`, loads the selected shared theme, and falls back to `one-half-light` if its export is missing. Inside Herdr, the editor canvas inherits the terminal's default background; selections, popups, and the cursor line keep their theme colors. Vira Graphene follows the original editor's syntax and UI colors through a theme override, with comments brightened to `#676767` and selection set to `#545454`. Neovim cannot alpha-blend a Visual highlight background. See the [canonical theme resolution rules](../../themes/README.md#resolution-rules).
 
 ## Features
 
