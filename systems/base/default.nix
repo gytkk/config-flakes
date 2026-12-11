@@ -76,7 +76,7 @@ in
       ghostty.enable = lib.mkDefault true;
       git.enable = lib.mkDefault true;
       herdr.enable = lib.mkDefault true;
-      herdrApp.enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isDarwin || isWSL);
+      herdrApp.enable = lib.mkDefault true;
       hunk.enable = lib.mkDefault true;
       openaiApi.enable = lib.mkDefault (
         config.modules.vim.enable || config.modules.codex.enable || config.modules.claude.enable

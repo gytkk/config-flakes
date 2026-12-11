@@ -64,7 +64,6 @@ in
     claude.enable = lib.mkForce false;
     codex.enable = lib.mkForce false;
     herdr.enable = lib.mkForce false;
-    herdrApp.enable = lib.mkForce false;
 
     # jari leaves ~/.pi alone but runs its own pinned Pi from jari-worker.service's fixed
     # environment, which never reads the shell profile.

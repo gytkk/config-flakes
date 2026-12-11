@@ -34,7 +34,7 @@ In Herdr 0.9.1, closing a tab terminates its panes. Closing the last tab also cl
 
 ## Herdr App shortcuts
 
-[The desktop module](../herdr-app/default.nix) manages shortcuts for the separately installed Herdr App; it does not install or update the app or herdr-core. It is enabled by default on macOS and WSL. The TUI configuration and server remain independent.
+[The desktop module](../herdr-app/default.nix) manages shortcuts for the separately installed Herdr App; it does not install or update the app or herdr-core. All managed environments enable the desktop module by default. The TUI configuration and server remain independent.
 
 On WSL, every Home Manager switch runs the installer against the Windows app's `/mnt/c/Users/<username>/.config/herdr-app`, using the configured environment username, as the Windows Terminal module does. It does not target the WSL user's app configuration or require Windows executable interop. Launch the Windows app once first; if its `keys.json` is absent, installation is skipped with a message. Unchanged files are left alone, and changed files receive `.home-manager.bak` backups. Select the `tui` layout once from Windows with the command below. Outside WSL, the target remains the Home Manager XDG config directory.
 
@@ -112,7 +112,7 @@ Herdr owns read tracking: viewing an agent clears its `done` state; the circle r
 
 In Herdr App 0.1.17 or later, Cmd-click a file link in Claude Code or Pi on macOS (Ctrl-click on WSL or native Linux) to open Neovim in a new pane to the right of the clicked pane, in the same tab and on the same machine. Any existing regular file under the clicked terminal's working directory is eligible, regardless of extension. Herdr must recognize the text as a link: use a relative path starting with `./` or an explicit file hyperlink for bare filenames. A line suffix such as `:42` or `#L42` selects a line, and a range such as `:5-12` opens at its first line. Markdown links also support heading fragments. Web links retain their normal handling.
 
-Enable the Herdr App module on the desktop (opt in with `modules.herdrApp.enable` on native Linux). On the terminal host, enable the Claude or Pi module and make sure `nvim` is on the Herdr core's PATH. On Windows, use a WSL-backed space so the file and `nvim` are both in the distro. Select the managed `tui` layout, or enable the [pi-editor link handler](../herdr-app/files/mods/pi-editor/link.js) in another personal layout. To check both routing and file support, click `./flake.nix:7` with the platform modifier in a Claude Code or Pi reply from this checkout. Neovim should open at line 7 beside the original pane.
+On the terminal host, enable the Claude or Pi module and make sure `nvim` is on the Herdr core's PATH. On Windows, use a WSL-backed space so the file and `nvim` are both in the distro. Select the managed `tui` layout, or enable the [pi-editor link handler](../herdr-app/files/mods/pi-editor/link.js) in another personal layout. To check both routing and file support, click `./flake.nix:7` with the platform modifier in a Claude Code or Pi reply from this checkout. Neovim should open at line 7 beside the original pane.
 
 ## Agent detection
 
