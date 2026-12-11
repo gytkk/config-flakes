@@ -1,4 +1,4 @@
-"""Resolve a clicked file on the Pi host before Herdr splits the source pane."""
+"""Resolve a clicked file on the terminal host before Herdr splits the source pane."""
 
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ def document(raw, cwd):
         literal = existing(raw)
         if literal:
             return literal, 1
-        diagnostic = re.fullmatch(r"(.+?):([1-9][0-9]{0,7})(?::[1-9][0-9]{0,7})?", raw)
+        diagnostic = re.fullmatch(r"(.+?):([1-9][0-9]{0,7})(?:[:-][1-9][0-9]{0,7})?", raw)
         if diagnostic and (path := existing(diagnostic[1])):
             return path, int(diagnostic[2])
     url = urlsplit(raw)
@@ -34,8 +34,8 @@ def document(raw, cwd):
     if not path:
         return None
     anchor = unquote(url.fragment)
-    if re.fullmatch(r"L[1-9][0-9]{0,7}", anchor):
-        return path, int(anchor[1:])
+    if location := re.fullmatch(r"L([1-9][0-9]{0,7})(?:-L?[1-9][0-9]{0,7})?", anchor):
+        return path, int(location[1])
     if anchor and path.suffix.lower() == ".md":
         with path.open(encoding="utf-8", errors="replace") as stream:
             for number, text in enumerate(stream, 1):

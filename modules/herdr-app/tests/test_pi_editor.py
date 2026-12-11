@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 
-document = runpy.run_path(str(Path(__file__).parents[2] / "pi/files/session-editor.py"))["document"]
+document = runpy.run_path(str(Path(__file__).parents[1] / "session-editor.py"))["document"]
 
 
 class DocumentTargetTest(unittest.TestCase):
@@ -25,7 +25,8 @@ class DocumentTargetTest(unittest.TestCase):
                 path.write_bytes(b"\xff")
                 self.assertEqual(document(name, cwd), (path, 1))
                 self.assertEqual(document(path.as_uri() + "#L5", cwd), (path, 5))
-            self.assertEqual(document("flake.nix:7:2", cwd), (cwd / "flake.nix", 7))
+            for suffix in [":7:2", ":7-12", "#L7-L12", "#L7-12"]:
+                self.assertEqual(document("flake.nix" + suffix, cwd), (cwd / "flake.nix", 7))
             self.assertIsNone(document(".", cwd))
             self.assertIsNone(document("missing", cwd))
 

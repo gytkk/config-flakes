@@ -108,11 +108,11 @@ The `tui` layout uses [tui-sidebar](../herdr-app/files/mods/tui-sidebar/main.js)
 
 Herdr owns read tracking: viewing an agent clears its `done` state; the circle remains until no unread completions remain in that space. This is not a history of all completed turns, nor an indicator for metadata-only subagent rows. The personal Spaces and Agents lists are based on App 0.1.20's Apache-2.0-licensed `sheet-side` mod. Review both lists against the shipped sidebar when updating the layout.
 
-### Pi file links in Herdr App
+### File links in Claude Code and Pi
 
-In Herdr App 0.1.17 or later, Cmd-click a file link in Pi on macOS (Ctrl-click elsewhere) to open Neovim in a new pane to the right of the clicked Pi pane, in the same tab and on the same machine. Any existing regular file under the clicked terminal's working directory is eligible, regardless of extension. Herdr must recognize the text as a link: use a relative path starting with `./` or an explicit file hyperlink for bare filenames. A line suffix such as `:42` or `#L42` selects a line; Markdown links also support heading fragments. Web links retain their normal handling.
+In Herdr App 0.1.17 or later, Cmd-click a file link in Claude Code or Pi on macOS (Ctrl-click on WSL or native Linux) to open Neovim in a new pane to the right of the clicked pane, in the same tab and on the same machine. Any existing regular file under the clicked terminal's working directory is eligible, regardless of extension. Herdr must recognize the text as a link: use a relative path starting with `./` or an explicit file hyperlink for bare filenames. A line suffix such as `:42` or `#L42` selects a line, and a range such as `:5-12` opens at its first line. Markdown links also support heading fragments. Web links retain their normal handling.
 
-Apply the Herdr App module on the desktop and the Pi module on the terminal host. Select the managed `tui` layout, or enable the [pi-editor link handler](../herdr-app/files/mods/pi-editor/link.js) in another personal layout. To check both routing and file support, Cmd-click a link to the checkout's [flake.nix](../../flake.nix) in a Pi reply and confirm that the original Pi pane stays open beside Neovim.
+Enable the Herdr App module on the desktop (opt in with `modules.herdrApp.enable` on native Linux). On the terminal host, enable the Claude or Pi module and make sure `nvim` is on the Herdr core's PATH. On Windows, use a WSL-backed space so the file and `nvim` are both in the distro. Select the managed `tui` layout, or enable the [pi-editor link handler](../herdr-app/files/mods/pi-editor/link.js) in another personal layout. To check both routing and file support, click `./flake.nix:7` with the platform modifier in a Claude Code or Pi reply from this checkout. Neovim should open at line 7 beside the original pane.
 
 ## Agent detection
 

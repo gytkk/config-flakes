@@ -8,8 +8,9 @@ const manifest = JSON.parse(await readFile(new URL("../files/mods/pi-editor/mod.
 test("resolve on the clicked Pi host, then split that pane with literal Neovim arguments", async () => {
   const calls = [];
   const path = "/project/it's a file; $name.nix";
+  let terminal = { address: "sepia/t4", report: { app: "pi" } };
   const api = {
-    terminals: () => [{ address: "sepia/t4", report: { app: "pi" } }],
+    terminals: () => [terminal],
     exec: async (...args) => {
       calls.push(args);
       return args[1][0] === "missing" ? { code: 2 } : { code: 0, stdout: JSON.stringify({ path, line: 7 }) };
@@ -37,4 +38,19 @@ test("resolve on the clicked Pi host, then split that pane with literal Neovim a
   click.source.terminal = "sepia/t5";
   assert.equal(await mod.namespace.handleLink(click), "pass");
   assert.equal(calls.length, 3);
+
+  for (const [machine, identity] of [["wsl", { report: { app: "claude-code" } }],
+    ["sepia", { program: { key: "claude" } }], ["", { program: { key: "pi" } }]]) {
+    calls.length = 0;
+    terminal = { address: machine ? machine + "/t4" : "t4", ...identity };
+    const pane = machine ? machine + "/p1" : "p1";
+    const source = { cwd: "/project", machine, terminal: terminal.address, pane };
+    assert.equal(await mod.namespace.handleLink({ source, link: { kind: "file", raw: "./doc.md:7", path: null } }), "handled");
+    assert.deepEqual(calls, [["pi-session-editor", ["./doc.md:7"], { cwd: "/project", on: machine }],
+      ["pane.split", { pane, direction: "right", argv: ["nvim", "+7", "--", path] }]]);
+    assert.equal(await mod.namespace.handleLink({ source, link: { kind: "url", raw: "https://example.org" } }), "pass");
+    terminal = { address: terminal.address, program: { key: "shell" } };
+    assert.equal(await mod.namespace.handleLink({ source, link: { kind: "file", raw: "./doc.md" } }), "pass");
+    assert.equal(calls.length, 2);
+  }
 });
