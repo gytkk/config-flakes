@@ -15,11 +15,9 @@ Do not use overrides to redefine the canonical theme core.
 - `themes/overrides/ghostty/TEMPLATE.yaml`
 - `themes/overrides/TEMPLATE.yaml` for Neovim
 - `themes/overrides/starship/TEMPLATE.yaml`
-- `themes/overrides/zed/TEMPLATE.yaml`
 - `themes/overrides/ghostty/<theme-id>.yaml`
 - `themes/overrides/nvim/<theme-id>.yaml`
 - `themes/overrides/starship/<theme-id>.yaml`
-- `themes/overrides/zed/<theme-id>.yaml`
 - `uv run --no-project themes/validate_overrides.py`
 - `uv run --no-project themes/check_templates.py` also checks override template/current override file structure
 
@@ -45,8 +43,6 @@ For Neovim exports, values resolve in this order:
 For groups present in a template, a link override replaces the final attrs table. For a newly added group absent from both templates, a `groups` entry takes precedence over a same-named `links` entry.
 
 For Starship exports, `slots` patches replace generator-computed slots before template rendering. `modules.<table>.<key>` patches replace existing string-valued template settings; other settings retain their template values. See the [Starship resolution rules](../README.md#resolution-rules) and `themes/overrides/starship/TEMPLATE.yaml` for supported values and authoring structure.
-
-For Zed exports, `style` patches replace native style colors, `syntax.<capture>` patches merge highlight attributes, and `players.player_n` patches merge colors into an existing player entry. Unpatched attributes and players inherit template defaults. See [Zed resolution rules](../README.md#resolution-rules) and `themes/overrides/zed/TEMPLATE.yaml`. Style and player colors accept `#RRGGBB`, `#RRGGBBAA`, and canonical references. Syntax accepts the official `color`, `background_color`, `font_style`, and `font_weight` fields, including `null` to clear an inherited attribute.
 
 ## Ghostty override format
 

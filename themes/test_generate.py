@@ -102,7 +102,7 @@ class GenerateTest(unittest.TestCase):
 
     def test_later_theme_render_failure_preserves_all_exports(self) -> None:
         before = self.seed_old_exports()
-        path = self.root / "overrides" / "zed" / "ayu-mirage.yaml"
+        path = self.root / "overrides" / "starship" / "ayu-mirage.yaml"
         path.write_text("invalid override without mapping\n")
 
         result = self.run_generator("one-half-light", "ayu-mirage")

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from validate import Validator, load_yaml
-from validate_overrides import validate_ghostty_override, validate_starship_override, validate_zed_override
+from validate_overrides import validate_ghostty_override, validate_starship_override
 
 ROOT = Path(__file__).resolve().parent
 
@@ -92,63 +92,6 @@ def check_nvim_sections(path: str, sections: Any, errors: list[str]) -> None:
                 seen_groups.add(name)
 
 
-def check_zed_style_sections(path: str, sections: Any, errors: list[str]) -> set[str]:
-    keys: set[str] = set()
-    expect(isinstance(sections, list) and len(sections) > 0, f"{path}: style_sections must be a non-empty list", errors)
-    if not isinstance(sections, list):
-        return keys
-    check_section_names(path, sections, errors)
-    for idx, section in enumerate(sections):
-        if not isinstance(section, dict):
-            continue
-        entries = section.get("entries")
-        item_path = f"{path}[{idx}]"
-        expect(isinstance(entries, list) and len(entries) > 0, f"{item_path}.entries must be a non-empty list", errors)
-        if not isinstance(entries, list):
-            continue
-        for eidx, entry in enumerate(entries):
-            entry_path = f"{item_path}.entries[{eidx}]"
-            expect(isinstance(entry, dict), f"{entry_path}: entry must be an object", errors)
-            if not isinstance(entry, dict):
-                continue
-            require_keys(entry, ["key", "value"], entry_path, errors)
-            expect(isinstance(entry.get("key"), str) and entry["key"], f"{entry_path}.key must be a non-empty string", errors)
-            key = entry.get("key")
-            if isinstance(key, str):
-                expect(key not in keys, f"{path}: duplicate style key {key!r}", errors)
-                keys.add(key)
-    return keys
-
-
-def check_zed_syntax_sections(path: str, sections: Any, errors: list[str]) -> set[str]:
-    keys: set[str] = set()
-    expect(isinstance(sections, list) and len(sections) > 0, f"{path}: syntax_sections must be a non-empty list", errors)
-    if not isinstance(sections, list):
-        return keys
-    check_section_names(path, sections, errors)
-    for idx, section in enumerate(sections):
-        if not isinstance(section, dict):
-            continue
-        entries = section.get("entries")
-        item_path = f"{path}[{idx}]"
-        expect(isinstance(entries, list) and len(entries) > 0, f"{item_path}.entries must be a non-empty list", errors)
-        if not isinstance(entries, list):
-            continue
-        for eidx, entry in enumerate(entries):
-            entry_path = f"{item_path}.entries[{eidx}]"
-            expect(isinstance(entry, dict), f"{entry_path}: entry must be an object", errors)
-            if not isinstance(entry, dict):
-                continue
-            require_keys(entry, ["key", "value"], entry_path, errors)
-            expect(isinstance(entry.get("key"), str) and entry["key"], f"{entry_path}.key must be a non-empty string", errors)
-            expect(isinstance(entry.get("value"), dict), f"{entry_path}.value must be an object", errors)
-            key = entry.get("key")
-            if isinstance(key, str):
-                expect(key not in keys, f"{path}: duplicate syntax key {key!r}", errors)
-                keys.add(key)
-    return keys
-
-
 def check_common(path: Path, doc: dict[str, Any], errors: list[str]) -> None:
     path_str = str(path)
     require_keys(doc, ["name", "version", "description", "sources"], path_str, errors)
@@ -173,35 +116,6 @@ def check_nvim(path: Path, doc: dict[str, Any], errors: list[str]) -> None:
         expect(contract.get("token_prefix") == "$", f"{path_str}.highlight_schema.token_prefix must be '$'", errors)
         expect(isinstance(contract.get("allowed_keys"), list) and len(contract["allowed_keys"]) > 0, f"{path_str}.highlight_schema.allowed_keys must be a non-empty list", errors)
     check_nvim_sections(f"{path_str}.sections", doc.get("sections"), errors)
-
-
-def check_zed(path: Path, doc: dict[str, Any], errors: list[str]) -> None:
-    check_common(path, doc, errors)
-    path_str = str(path)
-    contract = doc.get("theme_family_schema")
-    expect(isinstance(contract, dict), f"{path_str}.theme_family_schema must be an object", errors)
-    if isinstance(contract, dict):
-        require_keys(contract, ["schema_url", "token_prefix", "style_key_source", "syntax_value_schema"], f"{path_str}.theme_family_schema", errors)
-        expect(contract.get("token_prefix") == "$", f"{path_str}.theme_family_schema.token_prefix must be '$'", errors)
-        expect(contract.get("style_key_source") == "official-json-schema", f"{path_str}.theme_family_schema.style_key_source must be 'official-json-schema'", errors)
-    style_keys = check_zed_style_sections(f"{path_str}.style_sections", doc.get("style_sections"), errors)
-    syntax_keys = check_zed_syntax_sections(f"{path_str}.syntax_sections", doc.get("syntax_sections"), errors)
-    players = doc.get("players")
-    expect(isinstance(players, list) and len(players) > 0, f"{path_str}.players must be a non-empty list", errors)
-    if isinstance(players, list):
-        for idx, player in enumerate(players):
-            item_path = f"{path_str}.players[{idx}]"
-            expect(isinstance(player, dict), f"{item_path}: player entry must be an object", errors)
-            if not isinstance(player, dict):
-                continue
-            require_keys(player, ["cursor", "background", "selection"], item_path, errors)
-    declared_style_keys = doc.get("style_keys")
-    expect(isinstance(declared_style_keys, list) and len(declared_style_keys) > 0, f"{path_str}.style_keys must be a non-empty list", errors)
-    if isinstance(declared_style_keys, list):
-        actual = style_keys | {"players", "syntax"}
-        declared = set(declared_style_keys)
-        expect(declared == actual, f"{path_str}.style_keys must exactly match style section keys plus players/syntax", errors)
-    expect(len(syntax_keys) > 0, f"{path_str}: syntax_sections must declare at least one syntax key", errors)
 
 
 def check_nvim_plugin_template(path: Path, doc: dict[str, Any], errors: list[str]) -> None:
@@ -575,7 +489,6 @@ JSON_CHECKS = {
     ROOT / "templates" / "k9s" / "official-template.json": check_k9s,
     ROOT / "templates" / "ghostty" / "official-template.json": check_ghostty,
     ROOT / "templates" / "nvim" / "official-template.json": check_nvim,
-    ROOT / "templates" / "zed" / "official-template.json": check_zed,
     ROOT / "templates" / "nvim" / "plugins.json": check_nvim_plugin_template,
     ROOT / "templates" / "starship" / "official-template.json": check_starship,
     ROOT / "templates" / "tmux" / "official-template.json": check_tmux,
@@ -603,12 +516,6 @@ def main() -> int:
         validate_starship_override(validator, path)
         errors.extend(validator.errors)
 
-    zed_overrides = sorted((ROOT / "overrides" / "zed").glob("*.yaml"))
-    for path in zed_overrides:
-        validator = Validator()
-        validate_zed_override(validator, path)
-        errors.extend(validator.errors)
-
     for path in sorted((ROOT / "overrides" / "ghostty").glob("*.yaml")):
         if path.name == "TEMPLATE.yaml":
             continue
@@ -629,7 +536,6 @@ def main() -> int:
         len(JSON_CHECKS)
         + len(YAML_CHECKS)
         + len(starship_overrides)
-        + len(zed_overrides)
         + len([p for p in (ROOT / "overrides" / "ghostty").glob("*.yaml") if p.name != "TEMPLATE.yaml"])
         + len(list((ROOT / "overrides" / "nvim").glob("*.yaml")))
     )

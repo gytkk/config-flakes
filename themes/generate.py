@@ -15,13 +15,9 @@ REF_RE = re.compile(r"^\{palette\.([A-Za-z][A-Za-z0-9]*)\}$")
 ROLE_REF_RE = re.compile(r"^\{roles\.([A-Za-z][A-Za-z0-9]*)\.([A-Za-z][A-Za-z0-9]*)\}$")
 
 
-def alpha(hex_color: str, suffix: str) -> str:
-    return f"{hex_color}{suffix}"
-
-
 def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     value = hex_color.removeprefix("#")
-    return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
+    return int(value[:2], 16), int(value[2:4], 16), int(value[4:6], 16)
 
 
 def rgb_to_hex(rgb: tuple[int, int, int]) -> str:
@@ -32,8 +28,8 @@ def mix(hex_a: str, hex_b: str, ratio_b: float) -> str:
     ratio_a = 1.0 - ratio_b
     a = hex_to_rgb(hex_a)
     b = hex_to_rgb(hex_b)
-    mixed = tuple(round(a[i] * ratio_a + b[i] * ratio_b) for i in range(3))
-    return rgb_to_hex(mixed)
+    red, green, blue = (round(x * ratio_a + y * ratio_b) for x, y in zip(a, b))
+    return rgb_to_hex((red, green, blue))
 
 
 def soft_background(accent: str, bg: str, *, light: bool, strength: float = 0.82) -> str:
@@ -47,10 +43,6 @@ def raised_surface(bg_alt: str, border: str, *, light: bool) -> str:
 
 def sharpen(accent: str, bg: str, *, light: bool) -> str:
     return mix(accent, bg, 0.58 if light else 0.28)
-
-
-def dim_terminal(color: str, bg: str, *, light: bool) -> str:
-    return mix(color, bg, 0.34 if light else 0.42)
 
 
 def color_distance(hex_a: str, hex_b: str) -> int:
@@ -184,104 +176,6 @@ def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text())
 
 
-def load_zed_schema(root: Path) -> dict[str, Any]:
-    return load_json(root / "templates" / "zed" / "schema-v0.2.0.json")
-
-
-def load_zed_template(root: Path) -> dict[str, Any]:
-    return load_json(root / "templates" / "zed" / "official-template.json")
-
-
-def _schema_check_type(expected: Any, value: Any) -> bool:
-    if isinstance(expected, list):
-        return any(_schema_check_type(item, value) for item in expected)
-    if expected == "object":
-        return isinstance(value, dict)
-    if expected == "array":
-        return isinstance(value, list)
-    if expected == "string":
-        return isinstance(value, str)
-    if expected == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if expected == "number":
-        return (isinstance(value, int) or isinstance(value, float)) and not isinstance(value, bool)
-    if expected == "boolean":
-        return isinstance(value, bool)
-    if expected == "null":
-        return value is None
-    return True
-
-
-def _resolve_schema_ref(ref: str, schema: dict[str, Any]) -> dict[str, Any]:
-    if not ref.startswith("#/definitions/"):
-        raise RuntimeError(f"unsupported schema ref: {ref}")
-    name = ref.removeprefix("#/definitions/")
-    return schema["definitions"][name]
-
-
-def _validate_against_schema(node: dict[str, Any], value: Any, schema: dict[str, Any], path: str, errors: list[str]) -> None:
-    if "$ref" in node:
-        _validate_against_schema(_resolve_schema_ref(node["$ref"], schema), value, schema, path, errors)
-        return
-
-    if "anyOf" in node:
-        branch_errors: list[list[str]] = []
-        for option in node["anyOf"]:
-            local_errors: list[str] = []
-            _validate_against_schema(option, value, schema, path, local_errors)
-            if not local_errors:
-                break
-            branch_errors.append(local_errors)
-        else:
-            errors.append(f"{path}: value did not match any allowed schema branch")
-        return
-
-    if "enum" in node and value not in node["enum"]:
-        errors.append(f"{path}: expected one of {node['enum']!r}, got {value!r}")
-        return
-
-    expected_type = node.get("type")
-    if expected_type is not None and not _schema_check_type(expected_type, value):
-        errors.append(f"{path}: expected type {expected_type!r}, got {type(value).__name__}")
-        return
-
-    if isinstance(value, dict):
-        required = node.get("required", [])
-        for key in required:
-            if key not in value:
-                errors.append(f"{path}: missing required key {key!r}")
-
-        properties = node.get("properties", {})
-        additional = node.get("additionalProperties", None)
-        for key, item in value.items():
-            child_path = f"{path}.{key}" if path else key
-            if key in properties:
-                _validate_against_schema(properties[key], item, schema, child_path, errors)
-            elif isinstance(additional, dict):
-                _validate_against_schema(additional, item, schema, child_path, errors)
-
-    if isinstance(value, list) and "items" in node:
-        for idx, item in enumerate(value):
-            _validate_against_schema(node["items"], item, schema, f"{path}[{idx}]", errors)
-
-
-def validate_zed_theme_doc(doc: dict[str, Any], root: Path) -> None:
-    schema = load_zed_schema(root)
-    template = load_zed_template(root)
-    errors: list[str] = []
-    _validate_against_schema(schema, doc, schema, "theme", errors)
-
-    allowed_style_keys = set(template["style_keys"])
-    for idx, theme in enumerate(doc.get("themes", [])):
-        style = theme.get("style", {})
-        unknown = sorted(key for key in style.keys() if key not in allowed_style_keys and key not in {"players", "syntax"})
-        if unknown:
-            errors.append(f"theme.themes[{idx}].style: unknown style keys: {', '.join(unknown)}")
-
-    if errors:
-        raise RuntimeError("Zed theme schema validation failed:\n" + "\n".join(errors))
-
-
 def render_template_value(value: Any, slots: dict[str, Any]) -> Any:
     if isinstance(value, str) and value.startswith("$"):
         name = value[1:]
@@ -293,244 +187,6 @@ def render_template_value(value: Any, slots: dict[str, Any]) -> Any:
     if isinstance(value, list):
         return [render_template_value(item, slots) for item in value]
     return value
-
-
-def build_zed_slots(ctx: dict[str, Any]) -> dict[str, Any]:
-    meta = ctx["meta"]
-    p = ctx["palette"]
-    r = ctx["roles"]
-    is_light = meta["variant"] == "light"
-
-    players = [p["blue"], p["orange"], p["yellow"], p["cyan"], p["green"], p["red"], p["blueBright"], p["magentaBright"]]
-    slots: dict[str, Any] = {
-        "border": alpha(r["ui"]["border"], "ff"),
-        "border_variant": alpha(p["whitespace"], "ff"),
-        "border_focused": alpha(r["ui"]["borderActive"], "ff"),
-        "border_selected": alpha(r["ui"]["selection"], "ff"),
-        "border_transparent": "#00000000",
-        "border_disabled": alpha(r["ui"]["border"], "ff"),
-        "elevated_surface_background": alpha(r["ui"]["bgElevated"], "ff"),
-        "surface_background": alpha(r["ui"]["panelBg"], "ff"),
-        "background": alpha(r["ui"]["bgAlt"], "ff"),
-        "element_background": alpha(r["ui"]["bgElevated"], "ff"),
-        "element_hover": alpha(r["ui"]["currentLine"], "ff"),
-        "element_active": alpha(r["ui"]["selection"], "ff"),
-        "element_selected": alpha(r["ui"]["selection"], "ff"),
-        "element_disabled": alpha(r["ui"]["bgElevated"], "ff"),
-        "drop_target_background": alpha(r["ui"]["selection"], "80"),
-        "ghost_element_background": "#00000000",
-        "ghost_element_hover": alpha(r["ui"]["currentLine"], "ff"),
-        "ghost_element_active": alpha(r["ui"]["selection"], "ff"),
-        "ghost_element_selected": alpha(r["ui"]["selection"], "ff"),
-        "ghost_element_disabled": alpha(r["ui"]["bgElevated"], "ff"),
-        "text": alpha(r["ui"]["fg"], "ff"),
-        "text_muted": alpha(r["ui"]["fgInactive"], "ff"),
-        "text_placeholder": alpha(p["lineNumber"], "ff"),
-        "text_disabled": alpha(p["lineNumber"], "ff"),
-        "text_accent": alpha(r["syntax"]["function"], "ff"),
-        "icon": alpha(r["ui"]["fg"], "ff"),
-        "icon_muted": alpha(r["ui"]["fgInactive"], "ff"),
-        "icon_disabled": alpha(p["lineNumber"], "ff"),
-        "icon_placeholder": alpha(r["ui"]["fgMuted"], "ff"),
-        "icon_accent": alpha(r["syntax"]["function"], "ff"),
-        "link_text_hover": alpha(r["syntax"]["link"], "ff"),
-        "status_bar_background": alpha(r["ui"]["statuslineBg"], "ff"),
-        "title_bar_background": alpha(r["ui"]["panelBg"], "ff"),
-        "title_bar_inactive_background": alpha(r["ui"]["panelBg"], "ff"),
-        "toolbar_background": alpha(r["ui"]["bg"], "ff"),
-        "tab_bar_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "tab_inactive_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "tab_active_background": alpha(r["ui"]["bg"], "ff"),
-        "search_match_background": alpha(r["ui"]["search"], "80"),
-        "panel_background": alpha(r["ui"]["panelBg"], "ff"),
-        "panel_focused_border": alpha(r["ui"]["borderActive"], "ff"),
-        "panel_indent_guide": alpha(r["ui"]["border"], "66"),
-        "panel_indent_guide_active": alpha(r["ui"]["borderActive"], "99"),
-        "panel_indent_guide_hover": alpha(r["ui"]["fgMuted"], "80"),
-        "pane_focused_border": alpha(r["ui"]["borderActive"], "ff"),
-        "pane_group_border": alpha(r["ui"]["border"], "ff"),
-        "scrollbar_thumb_background": alpha(r["ui"]["fgMuted"], "40"),
-        "scrollbar_thumb_hover_background": alpha(r["ui"]["fgMuted"], "60"),
-        "scrollbar_thumb_border": alpha(r["ui"]["border"], "ff"),
-        "scrollbar_track_background": "#00000000",
-        "scrollbar_track_border": alpha(r["ui"]["border"], "ff"),
-        "editor_foreground": alpha(r["ui"]["fg"], "ff"),
-        "editor_background": alpha(r["ui"]["bg"], "ff"),
-        "editor_gutter_background": alpha(r["ui"]["bg"], "ff"),
-        "editor_subheader_background": alpha(r["ui"]["bgElevated"], "ff"),
-        "editor_active_line_background": alpha(r["ui"]["currentLine"], "bf"),
-        "editor_highlighted_line_background": alpha(r["ui"]["currentLine"], "ff"),
-        "editor_line_number": alpha(p["lineNumber"], "ff"),
-        "editor_active_line_number": alpha(r["ui"]["currentLineNumber"], "ff"),
-        "editor_invisible": alpha(p["whitespace"], "ff"),
-        "editor_wrap_guide": alpha(r["ui"]["border"], "ff"),
-        "editor_active_wrap_guide": alpha(p["whitespace"], "ff"),
-        "editor_indent_guide": alpha(r["ui"]["border"], "66"),
-        "editor_indent_guide_active": alpha(r["ui"]["borderActive"], "99"),
-        "editor_document_highlight_bracket_background": alpha(r["ui"]["selection"], "33"),
-        "editor_document_highlight_read_background": alpha(r["ui"]["selection"], "40"),
-        "editor_document_highlight_write_background": alpha(r["ui"]["selection"], "60"),
-        "terminal_background": alpha(r["ui"]["bg"], "ff"),
-        "terminal_foreground": alpha(r["ui"]["fg"], "ff"),
-        "terminal_bright_foreground": alpha(p["fgBright"], "ff"),
-        "terminal_dim_foreground": alpha(p["fgMuted"], "ff"),
-        "terminal_ansi_background": alpha(r["ui"]["bg"], "ff"),
-        "terminal_ansi_black": alpha(r["ansi"]["black"], "ff"),
-        "terminal_ansi_bright_black": alpha(r["ansi"]["brightBlack"], "ff"),
-        "terminal_ansi_dim_black": alpha(dim_terminal(r["ansi"]["black"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_red": alpha(r["ansi"]["red"], "ff"),
-        "terminal_ansi_bright_red": alpha(r["ansi"]["brightRed"], "ff"),
-        "terminal_ansi_dim_red": alpha(dim_terminal(r["ansi"]["red"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_green": alpha(r["ansi"]["green"], "ff"),
-        "terminal_ansi_bright_green": alpha(r["ansi"]["brightGreen"], "ff"),
-        "terminal_ansi_dim_green": alpha(dim_terminal(r["ansi"]["green"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_yellow": alpha(r["ansi"]["yellow"], "ff"),
-        "terminal_ansi_bright_yellow": alpha(r["ansi"]["brightYellow"], "ff"),
-        "terminal_ansi_dim_yellow": alpha(dim_terminal(r["ansi"]["yellow"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_blue": alpha(r["ansi"]["blue"], "ff"),
-        "terminal_ansi_bright_blue": alpha(r["ansi"]["brightBlue"], "ff"),
-        "terminal_ansi_dim_blue": alpha(dim_terminal(r["ansi"]["blue"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_magenta": alpha(r["ansi"]["magenta"], "ff"),
-        "terminal_ansi_bright_magenta": alpha(r["ansi"]["brightMagenta"], "ff"),
-        "terminal_ansi_dim_magenta": alpha(dim_terminal(r["ansi"]["magenta"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_cyan": alpha(r["ansi"]["cyan"], "ff"),
-        "terminal_ansi_bright_cyan": alpha(r["ansi"]["brightCyan"], "ff"),
-        "terminal_ansi_dim_cyan": alpha(dim_terminal(r["ansi"]["cyan"], r["ui"]["bg"], light=is_light), "ff"),
-        "terminal_ansi_white": alpha(r["ansi"]["white"], "ff"),
-        "terminal_ansi_bright_white": alpha(r["ansi"]["brightWhite"], "ff"),
-        "terminal_ansi_dim_white": alpha(dim_terminal(r["ansi"]["white"], r["ui"]["bg"], light=is_light), "ff"),
-        "conflict": alpha(r["vcs"]["conflict"], "ff"),
-        "conflict_background": alpha(r["vcs"]["conflict"], "1a"),
-        "conflict_border": alpha(p["yellowBright"], "ff"),
-        "created": alpha(r["diagnostics"]["ok"], "ff"),
-        "created_background": alpha(r["diagnostics"]["ok"], "1a"),
-        "created_border": alpha(p["greenBright"], "ff"),
-        "deleted": alpha(r["diagnostics"]["error"], "ff"),
-        "deleted_background": alpha(r["diagnostics"]["error"], "1a"),
-        "deleted_border": alpha(p["pink"], "ff"),
-        "error": alpha(r["diagnostics"]["error"], "ff"),
-        "error_background": alpha(r["diagnostics"]["error"], "1a"),
-        "error_border": alpha(p["pink"], "ff"),
-        "hidden": alpha(p["lineNumber"], "ff"),
-        "hidden_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "hidden_border": alpha(r["ui"]["border"], "ff"),
-        "hint": alpha(r["diagnostics"]["hint"], "ff"),
-        "hint_background": alpha(r["diagnostics"]["hint"], "1a"),
-        "hint_border": alpha(p["cyanBright"], "ff"),
-        "ignored": alpha(p["lineNumber"], "ff"),
-        "ignored_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "ignored_border": alpha(r["ui"]["border"], "ff"),
-        "info": alpha(r["diagnostics"]["info"], "ff"),
-        "info_background": alpha(r["diagnostics"]["info"], "1a"),
-        "info_border": alpha(p["blueBright"], "ff"),
-        "modified": alpha(r["vcs"]["modified"], "ff"),
-        "modified_background": alpha(r["vcs"]["modified"], "1a"),
-        "modified_border": alpha(p["yellowBright"], "ff"),
-        "predictive": alpha(p["lineNumber"], "ff"),
-        "predictive_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "predictive_border": alpha(r["ui"]["border"], "ff"),
-        "renamed": alpha(r["vcs"]["renamed"], "ff"),
-        "renamed_background": alpha(r["vcs"]["renamed"], "1a"),
-        "renamed_border": alpha(p["blueBright"], "ff"),
-        "success": alpha(r["diagnostics"]["ok"], "ff"),
-        "success_background": alpha(r["diagnostics"]["ok"], "1a"),
-        "success_border": alpha(p["greenBright"], "ff"),
-        "unreachable": alpha(p["lineNumber"], "ff"),
-        "unreachable_background": alpha(r["ui"]["bgAlt"], "ff"),
-        "unreachable_border": alpha(r["ui"]["border"], "ff"),
-        "warning": alpha(r["diagnostics"]["warning"], "ff"),
-        "warning_background": alpha(r["diagnostics"]["warning"], "1a"),
-        "warning_border": alpha(p["yellowBright"], "ff"),
-        "syntax_attribute": alpha(r["syntax"]["attribute"], "ff"),
-        "syntax_boolean": alpha(r["syntax"]["constant"], "ff"),
-        "syntax_comment": alpha(r["syntax"]["comment"], "ff"),
-        "syntax_constant": alpha(r["syntax"]["constant"], "ff"),
-        "syntax_constructor": alpha(r["syntax"]["function"], "ff"),
-        "syntax_embedded": alpha(r["syntax"]["text"], "ff"),
-        "syntax_enum": alpha(r["syntax"]["type"], "ff"),
-        "syntax_function": alpha(r["syntax"]["function"], "ff"),
-        "syntax_hint": alpha(r["diagnostics"]["hint"], "ff"),
-        "syntax_keyword": alpha(r["syntax"]["keyword"], "ff"),
-        "syntax_label": alpha(r["syntax"]["tag"], "ff"),
-        "syntax_link_text": alpha(r["syntax"]["link"], "ff"),
-        "syntax_link_uri": alpha(r["syntax"]["link"], "ff"),
-        "syntax_namespace": alpha(r["syntax"]["namespace"], "ff"),
-        "syntax_number": alpha(r["syntax"]["number"], "ff"),
-        "syntax_operator": alpha(r["syntax"]["operator"], "ff"),
-        "syntax_property": alpha(r["syntax"]["property"], "ff"),
-        "syntax_punctuation": alpha(r["syntax"]["punctuation"], "ff"),
-        "syntax_punctuation_bracket": alpha(r["syntax"]["punctuation"], "ff"),
-        "syntax_punctuation_delimiter": alpha(r["syntax"]["punctuation"], "ff"),
-        "syntax_punctuation_special": alpha(r["syntax"]["stringEscape"], "ff"),
-        "syntax_string": alpha(r["syntax"]["string"], "ff"),
-        "syntax_string_escape": alpha(r["syntax"]["stringEscape"], "ff"),
-        "syntax_string_regex": alpha(r["syntax"]["stringEscape"], "ff"),
-        "syntax_string_special": alpha(r["syntax"]["stringEscape"], "ff"),
-        "syntax_string_special_symbol": alpha(r["syntax"]["constant"], "ff"),
-        "syntax_tag": alpha(r["syntax"]["tag"], "ff"),
-        "syntax_text_literal": alpha(r["syntax"]["string"], "ff"),
-        "syntax_title": alpha(r["syntax"]["tag"], "ff"),
-        "syntax_type": alpha(r["syntax"]["type"], "ff"),
-        "syntax_variable": alpha(r["syntax"]["variable"], "ff"),
-        "syntax_variable_special": alpha(r["syntax"]["property"], "ff"),
-        "syntax_variant": alpha(r["syntax"]["function"], "ff"),
-    }
-    for idx, color in enumerate(players, start=1):
-        slots[f"player_{idx}"] = alpha(color, "ff")
-        slots[f"player_{idx}_selection"] = alpha(color, "3d")
-    return slots
-
-
-def zed_theme_doc(ctx: dict[str, Any], root: Path) -> dict[str, Any]:
-    meta = ctx["meta"]
-    appearance = meta["variant"]
-    template = load_zed_template(root)
-    slots = build_zed_slots(ctx)
-
-    style: dict[str, Any] = {}
-    for section in template["style_sections"]:
-        for entry in section["entries"]:
-            style[entry["key"]] = render_template_value(entry["value"], slots)
-
-    syntax: dict[str, Any] = {}
-    for section in template["syntax_sections"]:
-        for entry in section["entries"]:
-            syntax[entry["key"]] = render_template_value(entry["value"], slots)
-
-    players = [render_template_value(player, slots) for player in template["players"]]
-
-    override_path = root / "overrides" / "zed" / f"{meta['id']}.yaml"
-    if override_path.exists():
-        from validate_overrides import validate_zed_override
-
-        validator = Validator()
-        validate_zed_override(validator, override_path)
-        if validator.errors:
-            raise RuntimeError("\n".join(validator.errors))
-        override = load_yaml(override_path)
-        if (override["meta"]["theme"], override["meta"]["variant"]) != (meta["id"], appearance):
-            raise RuntimeError(f"{override_path}: metadata does not match the canonical theme")
-        patch = resolve_context_value(override, ctx)
-        style.update(patch["style"])
-        for capture, attrs in patch["syntax"].items():
-            syntax[capture] = {**syntax.get(capture, {}), **attrs}
-        for player, attrs in patch["players"].items():
-            players[int(player.removeprefix("player_")) - 1].update(attrs)
-
-    doc = {
-        "$schema": template["theme_family_schema"]["schema_url"],
-        "name": meta["name"],
-        "author": meta["author"],
-        "themes": [
-            {
-                "name": meta["name"],
-                "appearance": appearance,
-                "style": {**style, "players": players, "syntax": syntax},
-            }
-        ],
-    }
-    validate_zed_theme_doc(doc, root)
-    return doc
 
 
 def lua_string(value: str) -> str:
@@ -1352,7 +1008,6 @@ def generate_theme(theme_path: Path, template: dict[str, Any], root: Path) -> di
 
     ghostty_path = root / "exports" / "ghostty" / f"{theme_id}.conf"
     k9s_path = root / "exports" / "k9s" / f"{theme_id}.yaml"
-    zed_path = root / "exports" / "zed" / f"{theme_id}.json"
     nvim_path = root / "exports" / "nvim" / f"{theme_id}.lua"
     starship_path = root / "exports" / "starship" / f"{theme_id}.toml"
     tmux_path = root / "exports" / "tmux" / f"{theme_id}.conf"
@@ -1362,7 +1017,6 @@ def generate_theme(theme_path: Path, template: dict[str, Any], root: Path) -> di
     return {
         ghostty_path: ghostty_theme_conf(ctx, root),
         k9s_path: render_yaml(k9s_theme_doc(ctx, root)),
-        zed_path: render_json(zed_theme_doc(ctx, root)),
         nvim_path: nvim_lua(ctx, root),
         starship_path: starship_theme_toml(ctx, root),
         tmux_path: tmux_theme_conf(ctx, root),

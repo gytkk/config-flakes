@@ -36,7 +36,6 @@
     pkgs.obsidian
     pkgs.wl-clipboard
     pkgs.yazi
-    pkgs.zed-editor
     pkgs.pretendard
     pkgs.moonlight-qt
   ];

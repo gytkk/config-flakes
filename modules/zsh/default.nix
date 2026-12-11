@@ -111,8 +111,8 @@ in
         kx = "kubectx";
         kn = "kubens";
       }
-      // lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
-        zed = if isWSL then "zed.exe" else "zeditor";
+      // lib.optionalAttrs isWSL {
+        zed = "zed.exe";
       };
 
       # Environment variables

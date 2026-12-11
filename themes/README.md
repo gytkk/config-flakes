@@ -10,7 +10,7 @@
 - Move application-specific logic into adapters and optional overrides
 - Easy to read and edit by hand
 - Generated exports that Nix modules can install directly
-- Export to terminals, Zed, Neovim, and other supported apps
+- Export to terminals, Neovim, and other supported apps
 
 ## Directory layout
 
@@ -19,9 +19,9 @@ themes/
 ├── README.md                  # this document
 ├── TEMPLATE.yaml              # strict authoring template
 ├── core/                      # canonical theme definitions
-├── templates/                 # app templates and vendored schemas
-├── overrides/                 # Ghostty, Neovim, Starship, Zed YAML patches
-├── exports/                   # ghostty, herdr, k9s, nvim, pi, starship, tmux, zed
+├── templates/                 # app templates
+├── overrides/                 # Ghostty, Neovim, Starship YAML patches
+├── exports/                   # ghostty, herdr, k9s, nvim, pi, starship, tmux
 ├── generate.py                # Python exporters
 ├── validate.py                # canonical schema validator and YAML parser
 ├── validate_overrides.py      # app override validation
@@ -246,7 +246,7 @@ uv run --no-project themes/generate.py
 uv run --no-project themes/generate.py themes/core/one-half-light.yaml
 ```
 
-The generator prints export paths relative to the repository root, such as `themes/exports/ghostty/one-half-light.conf`. It validates the canonical themes and supported overrides, checks Zed exports against the vendored schema, and renders and serializes all requested exports before writing any files. It does not run each application's native config validator. A generation or validation error in any app or theme leaves existing exports unchanged and creates no export files. Filesystem errors during the subsequent write phase can still leave partially updated exports.
+The generator prints export paths relative to the repository root, such as `themes/exports/ghostty/one-half-light.conf`. It validates the canonical themes and supported overrides, then renders and serializes all requested exports before writing any files. It does not run each application's native config validator. A generation or validation error in any app or theme leaves existing exports unchanged and creates no export files. Filesystem errors during the subsequent write phase can still leave partially updated exports.
 
 Generator regression tests:
 
@@ -270,21 +270,13 @@ Current generators:
 - `ghostty` -> `themes/exports/ghostty/*.conf`
 - `herdr` -> `themes/exports/herdr/*.toml`
 - `k9s` -> `themes/exports/k9s/*.yaml`
-- `zed` -> `themes/exports/zed/*.json`
 - `nvim` -> `themes/exports/nvim/*.lua`
 - `starship` -> `themes/exports/starship/*.toml`
 - `tmux` -> `themes/exports/tmux/*.conf`
 - `pi` -> `themes/exports/pi/*.json`
 
-Adapter templates and schema helpers:
+Adapter templates:
 
-- `themes/templates/zed/schema-v0.2.0.json` -> vendored official Zed theme JSON
-  Schema
-- `themes/templates/zed/official-template.json` -> Zed official template split
-  into `style_sections`, `syntax_sections`, and `players`
-  - note: Zed's official schema strictly enumerates outer `style` keys, but
-    `style.syntax` remains open-ended and is validated as
-    `HighlightStyleContent` entries rather than a fixed syntax-key list
 - `themes/templates/ghostty/official-template.json` -> Ghostty theme template
   derived from the config reference and existing local terminal config
 - `themes/templates/herdr/official-template.json` -> Herdr inline theme template derived from the v0.9.5 configuration structs and palette definitions; all scalar custom color fields are mapped to canonical roles or derived colors
@@ -311,9 +303,7 @@ All supported override loaders validate their app's override structure. Generati
 
 Ghostty palette overrides use indexed entries such as `palette_0_entry: "0={roles.ansi.black}"`. The generator preserves the index and resolves the color after `=` as a palette reference, role reference, or literal hex color. Other Ghostty slots retain their existing whole-value resolution.
 
-Zed overrides patch native `style` colors, merge `syntax` highlight attributes, and merge indexed `players.player_n` colors. Colors accept six-digit hex, eight-digit hex with alpha, or canonical palette/role references. See `overrides/zed/TEMPLATE.yaml` for the authoring shape. The generator validates keys, values, and theme metadata before applying patches, then validates the complete export against the vendored Zed schema.
-
-Vira Graphene's Neovim and Zed overrides follow the Graphene definition in the [official Vira Theme 2026.9.4 package](https://open-vsx.org/api/vira/vsc-vira-theme/2026.9.4). They preserve the original cyan keywords and punctuation, pink booleans, teal UI accents, and subdued line numbers where the apps expose corresponding highlights. Neovim uses slightly brighter comments, `#676767`, for readability; Zed retains the original comment color. Zed uses the original translucent gray selection, `#47474780`. Neovim's Visual highlight cannot blend its background, so it uses the brighter gray `#545454` to keep selections distinct from the editor background. Language-specific scope differences remain between VS Code, Neovim, and Zed.
+Vira Graphene's Neovim override follows the [official Vira Theme 2026.9.4 package](https://open-vsx.org/api/vira/vsc-vira-theme/2026.9.4). It preserves cyan keywords and punctuation, pink booleans, teal UI accents, and subdued line numbers. Neovim uses brighter comments (`#676767`) and an opaque Visual background (`#545454`) for readability.
 
 Starship overrides use the ordered keys `version`, `meta`, `slots`, and `modules`; see `overrides/starship/TEMPLATE.yaml`. Color slots accept hex colors or canonical palette/role references. The `format` slot accepts a Starship format string. Module patches are limited to existing string-valued settings in the Starship template and inherit all other settings. The generator rejects invalid override keys and mismatched theme metadata. One Half Light matches the Pi statusline badges: the folder icon uses the Pi model badge colors, and the directory name uses the Pi path badge colors in bold. The Git branch, ahead/behind arrows, and commit counts use blue text on gray, while the time uses dark text. Language and environment segments use accent-colored text. Git change indicators, the SSH hostname, and error/Vim mode indicators use canonical palette colors. These accents prioritize palette consistency and do not meet the 4.5:1 contrast target retained for ordinary text.
 
@@ -323,7 +313,7 @@ Resolution proceeds from canonical data to app output:
 2. resolve role colors from that palette
 3. compute app-specific slots and render templates, applying supported overrides
    at the stage described in [`overrides/SCHEMA.md`](overrides/SCHEMA.md)
-4. validate the Zed export and serialize the app outputs
+4. serialize the app outputs
 
 Overrides can replace derived app values; they do not make canonical keys optional.
 
@@ -357,7 +347,6 @@ Examples:
 
 - VS Code `activityBarBadge.background`
 - VS Code `editorGutter.modifiedBackground`
-- Zed title bar or player-specific UI fragments
 - any exact output key that only one target understands
 
 Those belong in:
@@ -415,7 +404,7 @@ Instead use this progression:
 
 This keeps exceptions visible and isolated.
 
-Ghostty, Neovim, Starship, and Zed support overrides. See [`overrides/SCHEMA.md`](overrides/SCHEMA.md) for the templates, supported values, and merge precedence. Herdr, K9s, Pi, and tmux currently use their canonical theme mappings and app templates without a YAML override layer.
+Ghostty, Neovim, and Starship support overrides. See [`overrides/SCHEMA.md`](overrides/SCHEMA.md) for the templates, supported values, and merge precedence. Herdr, K9s, Pi, and tmux currently use their canonical theme mappings and app templates without a YAML override layer.
 
 Use overrides for app-specific exceptions like:
 
@@ -435,4 +424,4 @@ Herdr exports contain `[theme]` and `[theme.custom]` tables. The module combines
 
 Pi tool result backgrounds use subdued palette blue for success and palette orange for errors. General success and error indicators retain their diagnostic colors, and tool diffs retain their VCS colors.
 
-The current generator emits Ghostty, Herdr, K9s, Neovim, Pi, Starship, tmux, and Zed themes. VSCode's app-local theme is outside this pipeline. Edit canonical definitions, templates, or supported YAML overrides, then regenerate the exports instead of editing generated files directly.
+The current generator emits Ghostty, Herdr, K9s, Neovim, Pi, Starship, and tmux themes. VSCode's app-local theme is outside this pipeline. Edit canonical definitions, templates, or supported YAML overrides, then regenerate the exports instead of editing generated files directly.
