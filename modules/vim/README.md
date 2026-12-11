@@ -90,6 +90,7 @@ EDITOR=vim agx -e gemini-api-key.age
 - `gI`: go to implementation; `gi` uses Vim's native last-insert-position behavior
 - `gb`: jump back in the jumplist
 - `<leader>cr`: rename symbol
+- `h` in Neo-tree: collapse a directory; `l`: toggle a directory or open a file
 - `r` in Neo-tree: rename the selected file
 - `<leader>cl`: LSP information (`:checkhealth vim.lsp`)
 - `<leader>cS`: LSP references and definitions in Trouble

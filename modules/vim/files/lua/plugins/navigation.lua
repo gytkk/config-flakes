@@ -33,7 +33,7 @@ function M.setup()
   require("neo-tree").setup({
     event_handlers = require("plugins.lsp").file_events(),
     filesystem = { bind_to_cwd = false, follow_current_file = { enabled = false } },
-    window = { position = "left", width = 40, mappings = { l = "open" } },
+    window = { position = "left", width = 40, mappings = { h = "close_node", l = "open" } },
   })
   require("telescope").setup({
     defaults = {
