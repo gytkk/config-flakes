@@ -52,8 +52,8 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 
 | App | Version |
 |-----|---------|
-| claude-code | 2.1.341 |
-| codex | 0.175.0 |
+| claude-code | 2.1.345 |
+| codex | 0.177.1 |
 | codexbar | 0.86.0 |
 | gksdud | 2.1.0 |
 | herdr | 0.9.5 |
@@ -61,7 +61,7 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 | hindsight-cli | 1.2.3 |
 | notion-cli | 0.23.36 |
 | pantry | main-69de978b5555 |
-| pi | 1.9.0 |
+| pi | 1.9.1 |
 
 ## Build entrypoints
 
