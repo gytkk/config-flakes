@@ -38,7 +38,7 @@ end, { desc = "Toggle Inlay Hints" })
 
 map("n", "<leader>ul", function()
   vim.wo.number = not vim.wo.number
-  vim.wo.relativenumber = vim.wo.number
+  vim.wo.relativenumber = false
 end, { desc = "Toggle Line Numbers" })
 
 map("n", "<leader>uw", function()
