@@ -11,6 +11,7 @@
           "name": "GPT-6.3 Astra",
           "api": "openai-responses",
           "reasoning": true,
+          "input": ["text", "image"],
           "thinkingLevelMap": {
             "off": null,
             "minimal": null

@@ -51,6 +51,7 @@ describe("OpenAI context windows", () => {
     expect(configured.getModel("openai", "gpt-6.3-astra")).toMatchObject({
       api: "openai-responses",
       reasoning: true,
+      input: ["text", "image"],
       thinkingLevelMap: { off: null, minimal: null },
       contextWindow: 1_000_000,
       maxTokens: 128_000,
