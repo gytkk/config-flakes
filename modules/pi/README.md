@@ -97,7 +97,9 @@ Apply Home Manager and restart Pi to load the patched package; `/reload` alone d
 
 ### Context windows and automatic compaction
 
-`modules/pi/files/models.json` sets the configured OpenAI chat models, `gpt-6.3-astra`, `gpt-6.2-sol`, and `gpt-6-luna`, to a 1,000,000-token (1M) context window through `modelOverrides`. The overrides apply to parent and subagent sessions without changing authentication, endpoints, output limits, or other catalog metadata. They do not change the separate Luna classifier or the unused legacy `openai-codex` provider. This is Pi-side metadata for usage and compaction calculations, not a server capability change; the endpoint must accept the larger context.
+`modules/pi/files/models.json` registers `openai/gpt-6.3-astra` as a custom model because the Pi 1.10.0 catalog bundled by the Nix package omits it. The entry uses the existing OpenAI provider and sets a 1,000,000-token (1M) context window. Once the bundled catalog includes Astra 6.3, replace the custom entry with a context-window override so Pi uses the upstream metadata.
+
+The same file uses `modelOverrides` to set a 1M context window for the built-in `gpt-6.2-sol` and `gpt-6-luna` chat models without changing their other catalog metadata. The context settings apply to parent and subagent sessions without changing authentication, the separate Luna classifier, or the unused legacy `openai-codex` provider. Pi uses these settings for context usage and compaction; the server must still accept the larger context.
 
 Apply Home Manager to install the model configuration, then restart Pi. The local statusline shows the effective limit beside context usage, for example `11% / 1M`, and updates when the selected model changes. It uses the current usage metadata or the selected model before usage is known, rather than a hard-coded 1M label.
 

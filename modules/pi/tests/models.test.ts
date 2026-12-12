@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import models from "../files/models.json";
 import settings from "../files/settings.json";
 
-const overrides = models.providers.openai.modelOverrides;
+const { models: customModels, modelOverrides: overrides } = models.providers.openai;
 
 describe("OpenAI context windows", () => {
   test("covers every configured parent and subagent model", () => {
@@ -16,9 +16,11 @@ describe("OpenAI context windows", () => {
       ...Object.values(settings.subagents.agentOverrides)
         .flatMap((agent) => "model" in agent ? [agent.model] : []),
     ]);
-    expect([...configured].filter((model) => model.startsWith("openai/")).sort()).toEqual(Object.keys(overrides).map((id) => `openai/${id}`).sort());
-    for (const override of Object.values(overrides)) {
-      expect(override).toEqual({ contextWindow: 1_000_000 });
+    const ids = [...Object.keys(overrides), ...customModels.map((model) => model.id)];
+    expect([...configured].filter((model) => model.startsWith("openai/")).sort())
+      .toEqual(ids.map((id) => `openai/${id}`).sort());
+    for (const model of [...Object.values(overrides), ...customModels]) {
+      expect(model.contextWindow).toBe(1_000_000);
     }
   });
 
@@ -29,7 +31,7 @@ describe("OpenAI context windows", () => {
     );
   });
 
-  test("Pi loads the overrides without replacing other model metadata", async () => {
+  test("Pi registers Astra offline and preserves other catalog entries", async () => {
     const create = (modelsPath: string | null) => ModelRuntime.create({
       credentials: new InMemoryCredentialStore(),
       modelsStore: new InMemoryModelsStore(),
@@ -46,8 +48,17 @@ describe("OpenAI context windows", () => {
       if (!original) continue;
       expect(configured.getModel("openai", id)).toEqual({ ...original, contextWindow: 1_000_000 });
     }
-    expect(configured.getModels("openai").map((model) => model.id))
-      .toEqual(baseline.getModels("openai").map((model) => model.id));
+    expect(configured.getModel("openai", "gpt-6.3-astra")).toMatchObject({
+      api: "openai-responses",
+      reasoning: true,
+      thinkingLevelMap: { off: null, minimal: null },
+      contextWindow: 1_000_000,
+    });
+    expect(configured.getModels("openai").map((model) => model.id).sort())
+      .toEqual([...new Set([
+        ...baseline.getModels("openai").map((model) => model.id),
+        "gpt-6.3-astra",
+      ])].sort());
     expect(configured.getModelsOfType("classifier", "openai"))
       .toEqual(baseline.getModelsOfType("classifier", "openai"));
   });
