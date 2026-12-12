@@ -4,7 +4,7 @@
 }:
 
 let
-  version = "0.23.36";
+  version = "0.23.38";
 in
 mkTarballCli {
   pname = "notion-cli";
@@ -12,19 +12,19 @@ mkTarballCli {
   platforms = {
     x86_64-linux = {
       target = "x86_64-unknown-linux-musl";
-      hash = "sha256-3zMJJoMxBTAczCnnVOKg3HmGxynnCpYuPbQnvQNNyCo=";
+      hash = "sha256-cegvmqIaR3rJufGotF9qE62CrnzYe5tVzD8JVcRHfEo=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-musl";
-      hash = "sha256-4UunT+WaHBTcqNvrDz8Iyca3E+rMCdeJFNSSD5xY8HI=";
+      hash = "sha256-BIMewmfBETqGU+4uJl1jttMa5mC2cNfS0++t/XSligI=";
     };
     x86_64-darwin = {
       target = "x86_64-apple-darwin";
-      hash = "sha256-8WPE7u2Ryz6t6etboIi0zucTRMLI8+F4Q6pCNRABeW4=";
+      hash = "sha256-JpJCKFTe8a6RqcMnSo0WgqhIhOVtWR//ThYllY+QFoc=";
     };
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-y3o2owUegW6aJrCv6JJEB8vN7M21n4fYizpzWz986/w=";
+      hash = "sha256-u18omKJca4kHPA4kCKYM0jYCbxUPFdZPSiKfUe3zX1I=";
     };
   };
 

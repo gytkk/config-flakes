@@ -52,14 +52,14 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 
 | App | Version |
 |-----|---------|
-| claude-code | 2.1.345 |
-| codex | 0.177.1 |
+| claude-code | 2.1.346 |
+| codex | 0.177.3 |
 | codexbar | 0.86.0 |
 | gksdud | 2.1.0 |
 | herdr | 0.9.5 |
 | herdr-core | 0.1.23 |
 | hindsight-cli | 1.2.3 |
-| notion-cli | 0.23.36 |
+| notion-cli | 0.23.38 |
 | pantry | main-69de978b5555 |
 | pi | 1.10.0 |
 
