@@ -77,7 +77,6 @@ When reviewing changes:
   If dependencies are missing, inspect project instructions and dependency metadata before retrying.
   Prefer `uv sync --locked` when a lockfile exists.
 - For Notion, use the `ntn` CLI (`ntn pages`, `ntn datasources`, `ntn api`, and related commands).
-  Do not use, add, or depend on a Notion MCP server.
 - For Datadog, use the `pup` CLI.
   Start queries with narrow time ranges and small limits, and specify `--from` for time-series queries.
   When writing a script, runbook, or command that a user or CI will run outside the agent session, pass `--no-agent` so `pup` returns the same unwrapped output they will receive.
