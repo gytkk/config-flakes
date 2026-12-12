@@ -53,6 +53,7 @@ describe("OpenAI context windows", () => {
       reasoning: true,
       thinkingLevelMap: { off: null, minimal: null },
       contextWindow: 1_000_000,
+      maxTokens: 128_000,
     });
     expect(configured.getModels("openai").map((model) => model.id).sort())
       .toEqual([...new Set([
