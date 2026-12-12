@@ -10,21 +10,12 @@ vim.system = function()
   error("Subprocesses are forbidden in the offline completion test")
 end
 package.loaded["config.ai"] = {
-  getGeminiKey = function()
-    error("Credentials are forbidden in the offline completion test")
-  end,
   getOpenAIKey = function()
     error("Credentials are forbidden in the offline completion test")
   end,
 }
-local gemini = vim.env.MINUET_PROVIDER ~= "openai"
-if gemini then
-  vim.g.openai_api_key_path = ""
-  vim.env.GEMINI_API_KEY = nil
-  vim.g.gemini_api_key_path = "/offline-test-key"
-end
 local requests, respond = 0, nil
-package.loaded[gemini and "minuet.backends.openai_compatible" or "minuet.backends.openai"] = {
+package.loaded["minuet.backends.openai"] = {
   is_available = function()
     return true
   end,
@@ -36,13 +27,13 @@ package.loaded[gemini and "minuet.backends.openai_compatible" or "minuet.backend
 
 local completion = require("plugins.completion")
 local minuet = require("minuet")
+vim.g.openai_api_key_path = ""
+assert(vim.tbl_isempty(completion.minuet_opts().virtualtext.auto_trigger_ft))
+vim.g.openai_api_key_path = "/offline-test-key"
 minuet.setup(completion.minuet_opts())
-assert(minuet.config.provider == (gemini and "openai_compatible" or "openai"))
-if gemini then
-  local google = minuet.config.provider_options.openai_compatible
-  assert(google.api_key == require("config.ai").getGeminiKey and google.model == "gemini-3.8-flash")
-  assert(google.end_point == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
-end
+assert(minuet.config.provider == "openai")
+local openai = minuet.config.provider_options.openai
+assert(openai.api_key == require("config.ai").getOpenAIKey and openai.model == "gpt-6-luna")
 
 local opts = completion.blink_opts()
 assert(vim.deep_equal(opts.sources.default, { "lsp", "path", "snippets", "buffer" }))

@@ -5,13 +5,6 @@ import * as os from "node:os";
 import { join } from "node:path";
 import { context, generate, main } from "../plugins/git-commit-suggestions/git-commit-message";
 
-beforeEach(() => { process.env.COMMIT_AI_PROVIDER = "openai"; });
-const initialProvider = process.env.COMMIT_AI_PROVIDER;
-afterEach(() => {
-  if (initialProvider === undefined) delete process.env.COMMIT_AI_PROVIDER;
-  else process.env.COMMIT_AI_PROVIDER = initialProvider;
-});
-
 const emptyContext = { rules: {}, recent_subjects: "", staged_diff: "a diff" };
 const completion = (content: unknown = "feat: add commit suggestions", finish = "stop") =>
   Response.json({ choices: [{ message: { content }, finish_reason: finish }] });
@@ -170,32 +163,6 @@ describe("commit completion", () => {
     expect(JSON.parse(payload.messages[1].content)).toEqual(data);
     expect(timeout).toHaveBeenCalledWith(8000);
     expect(options!.signal).toBeInstanceOf(AbortSignal);
-  });
-
-  test("routes Hydrogen to Google using only its key and settings", async () => {
-    const oldProvider = process.env.COMMIT_AI_PROVIDER;
-    const oldKey = process.env.GEMINI_API_KEY;
-    try {
-      delete process.env.COMMIT_AI_PROVIDER;
-      delete process.env.GEMINI_API_KEY;
-      await expect(generate(emptyContext)).rejects.toThrow("GEMINI_API_KEY is missing");
-      expect(fetch).not.toHaveBeenCalled();
-      process.env.GEMINI_API_KEY = "fake-google";
-      const send = spyOn(globalThis, "fetch").mockResolvedValue(completion());
-      await generate(emptyContext);
-      const [url, options] = send.mock.calls[0];
-      expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
-      expect(new Headers(options!.headers).get("Authorization")).toBe("Bearer fake-google");
-      const body = JSON.parse(options!.body as string);
-      expect(body).toMatchObject({ model: "gemini-4-hydrogen", reasoning_effort: "low" });
-      expect(body.messages[0].role).toBe("system");
-      expect(body.store).toBeUndefined();
-    } finally {
-      if (oldProvider === undefined) delete process.env.COMMIT_AI_PROVIDER;
-      else process.env.COMMIT_AI_PROVIDER = oldProvider;
-      if (oldKey === undefined) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = oldKey;
-    }
   });
 
   test("rejects empty, multiline, nonprintable, long, and incomplete subjects", async () => {

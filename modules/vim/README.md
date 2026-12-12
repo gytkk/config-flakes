@@ -4,7 +4,7 @@ This module configures the default Neovim package from the repository's pinned n
 
 ## Configuration
 
-Home Manager links `nvim/lua/config`, `nvim/lua/plugins`, and `nvim/nvim-pack-lock.json` separately to the corresponding paths under `modules/vim/files/`. The generated `init.lua` supplies the shared theme and decrypted agenix key paths, then calls `require('config.pack').setup()`.
+Home Manager links `nvim/lua/config`, `nvim/lua/plugins`, and `nvim/nvim-pack-lock.json` separately to the corresponding paths under `modules/vim/files/`. The generated `init.lua` supplies the shared theme and agenix key path, then calls `require('config.pack').setup()`.
 
 Plugin revisions are recorded in the [repository lockfile](files/nvim-pack-lock.json), which `vim.pack` reads and updates in place through the out-of-store symlink. On first launch (or headless startup), `vim.pack.add()` installs any missing plugins at their locked revisions. To align already-installed plugins with a committed lockfile, run `:lua vim.pack.update(nil, { target = "lockfile" })` and restart Neovim. To update plugins, run `:lua vim.pack.update()`, review the confirmation buffer, write to accept, and commit the resulting diff in `modules/vim/files/nvim-pack-lock.json`.
 
@@ -46,7 +46,7 @@ Open Telescope live grep pickers rerun the current search after a file is saved,
 
 ## Blink and Minuet
 
-Minuet uses Gemini 3.8 Flash by default. Automatic and manual suggestions send surrounding buffer text to Google using low reasoning effort. Start `MINUET_PROVIDER=openai nvim` to use Luna for one session.
+Minuet sends surrounding buffer text to OpenAI for automatic and manual suggestions using `gpt-6-luna`.
 
 Minuet displays suggestions automatically as inline text for the configured coding filetypes, including Nix. The text uses the theme's `Comment` highlight and can appear while Blink's ordinary completion menu is open. Minuet is configured during startup before the first `FileType` event so automatic suggestions also work in the first opened file. AI requests use only Minuet's inline frontend; Blink's own ghost text is disabled.
 
@@ -54,12 +54,12 @@ Minuet displays suggestions automatically as inline text for the configured codi
 - `<C-y>` requests an inline suggestion manually when none is available, bypassing the automatic filetype restriction and throttle.
 - `<Esc>` leaves insert mode and clears the inline suggestion.
 - Minuet skips automatic suggestions when the current buffer exceeds 256 KiB, including unsaved edits. `<C-y>` still works above that limit. Minuet uses a 6,000-character context window, a 900ms throttle, a 180ms debounce, and a 4-second timeout.
-- Requests have a 1,024-token limit. The OpenAI override uses Fast mode with no reasoning. Automatic requests can run while an LSP menu is open. Actual API quality, latency, and usage require live verification.
+- Requests have a 1,024-token limit. Minuet uses Fast mode with no reasoning. Automatic requests can run while an LSP menu is open. Actual API quality, latency, and usage require live verification.
 
-Store the default key in `secrets/gemini-api-key.age` and the Luna override key in `secrets/openai-api-key.age`. Neovim reads the selected key from the agenix file on first use; no shell export or editor wrapper is required. Environments without the OpenAI API module, such as `devsisters-jari`, receive an empty path: automatic suggestions stay off, and a manual `<C-y>` request reports the missing key.
+Store the OpenAI key in `secrets/openai-api-key.age`. Neovim reads the key from the agenix file on first use; no shell export or editor wrapper is required. Environments without the OpenAI API module, such as `devsisters-jari`, receive an empty path: automatic suggestions stay off, and a manual `<C-y>` request reports the missing key.
 
 ```bash
-EDITOR=vim agx -e gemini-api-key.age
+EDITOR=vim agx -e openai-api-key.age
 ```
 
 ## Notable keymaps

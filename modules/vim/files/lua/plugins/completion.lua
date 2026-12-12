@@ -26,12 +26,10 @@ local automaticFiletypes = {
 local maxAutomaticBufferBytes = 256 * 1024
 
 function M.minuet_opts()
-  local useGemini = (vim.env.MINUET_PROVIDER or "gemini") == "gemini"
-  local hasKey = (useGemini and ((vim.env.GEMINI_API_KEY or "") ~= "" or (vim.g.gemini_api_key_path or "") ~= ""))
-    or (not useGemini and (vim.g.openai_api_key_path or "") ~= "")
+  local hasKey = (vim.g.openai_api_key_path or "") ~= ""
 
   return {
-    provider = useGemini and "openai_compatible" or "openai",
+    provider = "openai",
     n_completions = 1,
     context_window = 6000,
     throttle = 900,
@@ -56,13 +54,6 @@ function M.minuet_opts()
       show_on_completion_menu = true,
     },
     provider_options = {
-      openai_compatible = {
-        name = "Gemini",
-        end_point = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        api_key = require("config.ai").getGeminiKey,
-        model = "gemini-3.8-flash",
-        optional = { reasoning_effort = "low", max_tokens = 1024 },
-      },
       openai = {
         model = "gpt-6-luna",
         api_key = require("config.ai").getOpenAIKey,

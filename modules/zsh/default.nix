@@ -14,12 +14,7 @@ let
     exec ${pkgs.python3}/bin/python ${./nix-command-timing.py} "$@"
   '';
   gitCommitMessage = pkgs.writeShellScriptBin "git-commit-message" ''
-    case "''${COMMIT_AI_PROVIDER:-gemini}" in
-      openai) wrapper=with-openai ;;
-      gemini) wrapper=with-gemini ;;
-      *) echo "git-commit-message: unknown COMMIT_AI_PROVIDER" >&2; exit 1 ;;
-    esac
-    exec "$wrapper" ${pkgs.bun}/bin/bun ${./plugins/git-commit-suggestions/git-commit-message.ts} "$@"
+    exec with-openai ${pkgs.bun}/bin/bun ${./plugins/git-commit-suggestions/git-commit-message.ts} "$@"
   '';
 in
 let

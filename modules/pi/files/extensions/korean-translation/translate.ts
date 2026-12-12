@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { Usage } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const provider = "google";
-const modelId = "gemini-3.8-flash";
+const provider = "openai";
+const modelId = "gpt-6-luna";
 export const TRANSLATION_MODEL = `${provider}/${modelId}`;
 export const MAX_TEXT_BYTES = 64 * 1024;
 export type Language = "English" | "Korean";

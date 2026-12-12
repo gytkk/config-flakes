@@ -1,7 +1,6 @@
 local M = {}
 
 local openaiApiKey
-local geminiApiKey
 
 local function resolveAgenixPath(path)
   local resolved = path
@@ -69,17 +68,6 @@ function M.getOpenAIKey()
       .. "vim.g.openai_api_key_path. Last error: "
       .. err
   )
-end
-
-function M.getGeminiKey()
-  if not geminiApiKey then
-    local value, err = readKeyFile(vim.g.gemini_api_key_path)
-    geminiApiKey = value or vim.env.GEMINI_API_KEY
-    if not geminiApiKey or geminiApiKey == "" then
-      error("Failed to read GEMINI_API_KEY from agenix: " .. err)
-    end
-  end
-  return geminiApiKey
 end
 
 return M
