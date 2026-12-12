@@ -35,14 +35,14 @@
  	entryRenderers?: Map<string, EntryRenderer>;
 --- a/packages/coding-agent/src/core/extensions/loader.ts
 +++ b/packages/coding-agent/src/core/extensions/loader.ts
-@@ -33,6 +33,7 @@
+@@ -38,6 +38,7 @@
  	MarkdownTransformer,
  	MarkdownTransformerOptions,
  	MessageRenderer,
 +	MessageRendererWrapper,
+ 	PendingNamespace,
  	ProviderConfig,
  	RegisteredCommand,
- 	ToolDefinition,
 @@ -362,6 +363,12 @@
  			extension.messageRenderers.set(customType, renderer as MessageRenderer);
  		},
