@@ -45,16 +45,22 @@ sudo nixos-rebuild switch --flake .#pylv-sepia --max-jobs 1
 
 [Sepia's Home Manager profile](../../base/pylv/sepia.nix) runs the [Plannotator CLI](../../../modules/claude/README.md) as the `plannotator-inbox.service` user unit. Lingering starts the user manager at boot without a login. Manage the Inbox with `systemctl --user` rather than starting a second copy with the CLI.
 
-For direct MacBook access, `gytkk` must be able to publish a Tailscale Serve route without sudo. This configuration does not grant Tailscale operator privileges. If the account lacks permission, the MacBook can use the same SSH tunnel as the desktop, with Sepia's tailnet name instead of its LAN IP.
+Sepia uses the [Plannotator 0.29.29 Cloudflare Access listener](https://github.com/backnotprop/plannotator/blob/v0.29.29/docs/agent-guides/inbox-cloudflare-access.md) for [Inbox](https://plannotator.pylv.dev). The user unit merges the approved owner, team, application audience (AUD), hostname and fixed port into the Inbox's machine state at startup. It leaves the dynamic local agent port private. The system cloudflared service owns the tunnel, so the Inbox's own tunnel status reports a missing token. Do not run Plannotator's tunnel setup or copy the system token.
 
-After switching, run these commands as `gytkk` on Sepia:
+1. In Cloudflare Zero Trust, verify that Access protects the whole hostname, with only the owner email in the [profile](../../base/pylv/sepia.nix) allowed and no bypass. Check the application AUD against the profile before routing traffic. Keep the same AUD or update the profile before switching.
+2. After switching, check the user unit, the system tunnel and the listener on Sepia:
 
 ```sh
-systemctl --user show plannotator-inbox.service -p ActiveState -p MainPID
+systemctl --user is-active plannotator-inbox
+systemctl is-active cloudflared-tunnel
 plannotator inbox status --json
+curl -i -H 'Host: plannotator.pylv.dev' http://127.0.0.1:19435/api/inbox/threads
 ```
 
-The unit should be active, and the Inbox PID should match its nonzero MainPID. Open the reported `tailnet_url` on the MacBook using the owner's Tailscale account. If that URL is absent, check `journalctl --user -u plannotator-inbox.service -b` and Tailscale Serve permissions; a running local Inbox alone does not confirm tailnet access.
+3. Expect the listener to return HTTP 403 with `access_token_required`. In the dashboard, route only this hostname through Sepia's existing tunnel to `http://127.0.0.1:19435`, preserving the public Host. Never target the port printed for local agents. No firewall change is needed.
+4. Verify that signed-out visits redirect to Access, another account is denied, and the owner can open and comment on both HTML and Markdown attachments. The browser route must refuse `/mcp` even after login. To withdraw access, remove the tunnel route first. The service reapplies its listener settings on restart.
+
+The [plannotator-artifact skill](../../../agent-core/skills/plannotator-artifact/SKILL.md) is available only on Sepia. The profile links it into the Pi and Codex skill pool and Claude's skills directory, outside the global installation targets. Ask for an HTML preview or a Markdown report, or invoke it in Pi with `/skill:plannotator-artifact`. The agent submits the file locally and returns the Inbox thread link.
 
 From the LAN desktop, set `port` to the reported Inbox port and run `ssh -N -L "${port}:127.0.0.1:${port}" gytkk@192.168.0.2`. Open the reported loopback URL in the desktop browser while the tunnel is connected. No Inbox port needs to be opened in the LAN firewall. Back up the Inbox data under `~/.plannotator/inbox`.
 

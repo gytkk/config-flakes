@@ -15,6 +15,7 @@ diagnosing-bugs = "diagnosing-bugs"
 herdr-core = "herdr-core"
 korean = "korean"
 parallel-research-merge = "parallel-research-merge"
+plannotator-artifact = "plannotator-artifact"
 research = "research"
 writing-for-agents = "writing-for-agents"
 
