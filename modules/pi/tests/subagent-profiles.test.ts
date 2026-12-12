@@ -41,15 +41,15 @@ describe("specialist profiles", () => {
   });
 
   test.each(["proposer", "panel-reviewer"])("%s pins Astra and exposes only inspection and escalation", name => {
-    expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.2-astra");
+    expect(settings.subagents.agentOverrides[name].model).toBe("openai/gpt-6.3-astra");
     expect(profile(name).tools).toEqual(["read", "grep", "find", "ls", "contact_supervisor"]);
   });
 
   test.each([
-    ["enabled", "proposer", "openai/gpt-6.2-astra", "high"],
-    ["enabled", "panel-reviewer", "openai/gpt-6.2-astra", "high"],
-    ["devsisters", "proposer", "openai/gpt-6.2-astra", "high"],
-    ["devsisters", "panel-reviewer", "openai/gpt-6.2-astra", "high"],
+    ["enabled", "proposer", "openai/gpt-6.3-astra", "high"],
+    ["enabled", "panel-reviewer", "openai/gpt-6.3-astra", "high"],
+    ["devsisters", "proposer", "openai/gpt-6.3-astra", "high"],
+    ["devsisters", "panel-reviewer", "openai/gpt-6.3-astra", "high"],
   ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model, thinking) => {
     const template = moduleConfig[environment].hcTemplates[`herdr-core/templates/${name}.md`];
     const { fields, body } = profile(name);
@@ -104,16 +104,16 @@ describe("specialist profiles", () => {
 
   test("role model routing preserves foreground defaults", () => {
     expect(settings.defaultProvider).toBe("openai");
-    expect(settings.defaultModel).toBe("gpt-6.2-astra");
+    expect(settings.defaultModel).toBe("gpt-6.3-astra");
     const worker = settings.subagents.agentOverrides.worker;
-    expect(worker.model).toBe("openai/gpt-6.2-astra");
+    expect(worker.model).toBe("openai/gpt-6.3-astra");
     expect(settings.subagents.modelScope.allow).toContain(worker.model);
     expect(settings.subagents.defaultSubagentOnlyExtensions).toBeUndefined();
     expect(settings.defaultThinkingLevel).toBe("high");
-    expect(settings.subagents.defaultModel).toBe("openai/gpt-6.2-astra");
+    expect(settings.subagents.defaultModel).toBe("openai/gpt-6.3-astra");
     expect(settings.subagents.agentOverrides.worker.thinking).toBe("medium");
     const reviewer = settings.subagents.agentOverrides.reviewer;
-    expect(reviewer.model).toBe("openai/gpt-6.2-astra");
+    expect(reviewer.model).toBe("openai/gpt-6.3-astra");
     expect(settings.subagents.modelScope.allow).toContain(reviewer.model);
     expect(reviewer.thinking).toBe("high");
     expect(settings.subagents.agentOverrides.researcher.subagentOnlyExtensions).toEqual([

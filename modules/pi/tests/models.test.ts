@@ -24,7 +24,7 @@ describe("OpenAI context windows", () => {
 
   test("applies the configured compaction budget to Astra", () => {
     expect(settings.compaction.modelOverrides).toHaveProperty(
-      ["openai/gpt-6.2-astra"],
+      ["openai/gpt-6.3-astra"],
       { reserveTokens: 54_400, keepRecentTokens: 40_000 },
     );
   });

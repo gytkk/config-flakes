@@ -76,7 +76,7 @@ Apply Home Manager manually to install the extension, then restart Pi or run `/r
 
 `files/settings.json` currently selects:
 
-- `openai/gpt-6.2-astra` with `high` thinking
+- `openai/gpt-6.3-astra` with `high` thinking
 - the generated `one-half-light` theme
 - a startup header without the loaded-resource listing
 - a local status border directly above the open `╰─` prompt; the editor reserves three columns for the prompt while output padding stays at one column
@@ -97,11 +97,11 @@ Apply Home Manager and restart Pi to load the patched package; `/reload` alone d
 
 ### Context windows and automatic compaction
 
-`modules/pi/files/models.json` sets the configured OpenAI chat models, `gpt-6.2-astra`, `gpt-6.2-sol`, and `gpt-6-luna`, to a 1,000,000-token (1M) context window through `modelOverrides`. The overrides apply to parent and subagent sessions without changing authentication, endpoints, output limits, or other catalog metadata. They do not change the separate Luna classifier or the unused legacy `openai-codex` provider. This is Pi-side metadata for usage and compaction calculations, not a server capability change; the endpoint must accept the larger context.
+`modules/pi/files/models.json` sets the configured OpenAI chat models, `gpt-6.3-astra`, `gpt-6.2-sol`, and `gpt-6-luna`, to a 1,000,000-token (1M) context window through `modelOverrides`. The overrides apply to parent and subagent sessions without changing authentication, endpoints, output limits, or other catalog metadata. They do not change the separate Luna classifier or the unused legacy `openai-codex` provider. This is Pi-side metadata for usage and compaction calculations, not a server capability change; the endpoint must accept the larger context.
 
 Apply Home Manager to install the model configuration, then restart Pi. The local statusline shows the effective limit beside context usage, for example `11% / 1M`, and updates when the selected model changes. It uses the current usage metadata or the selected model before usage is known, rather than a hard-coded 1M label.
 
-`compaction.modelOverrides` configures `openai/gpt-6.2-astra` to reserve 54,400 tokens and retain roughly 40,000 recent tokens without summarization. With the 1,000,000-token context window, automatic compaction starts above 945,600 tokens. Other models use Pi's default compaction budgets. The reserve remains an absolute token count.
+`compaction.modelOverrides` configures `openai/gpt-6.3-astra` to reserve 54,400 tokens and retain roughly 40,000 recent tokens without summarization. With the 1,000,000-token context window, automatic compaction starts above 945,600 tokens. Other models use Pi's default compaction budgets. The reserve remains an absolute token count.
 
 ### ChatGPT authentication
 
@@ -111,7 +111,7 @@ Run `/login openai` in Pi and choose `Sign in with ChatGPT`, then approve the br
 pi auth check --provider openai --json --no-refresh
 ```
 
-The parent defaults to `openai/gpt-6.2-astra` through the ChatGPT login. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
+The parent defaults to `openai/gpt-6.3-astra` through the ChatGPT login. The legacy `openai-codex` provider is not used. On existing installations, remove its saved credential through `/logout` and select `openai-codex`; its models then disappear from the authenticated model picker without affecting the `openai` login or historical sessions. In Pi 1.1, its GPT-6 Luna classifier is a separate model type and requires an API key; ChatGPT OAuth supports the chat model but not the Decisions API classifier. Use the existing `with-openai` wrapper in a separate process for API-key clients rather than replacing the subscription credential. See the [OpenAI API module](../openai-api/README.md).
 
 ### Claude subscription
 
@@ -142,11 +142,11 @@ notes because Pi packages execute with the permissions of the Pi process.
 
 `pi-subagents` loads only its extension; shared skills and the Pi adapter own delegation guidance instead of bundled skills and prompt templates. It uses packaged agents plus local `researcher`, `reviewer`, and `worker` definitions with profile-specific model routing. Delegation defaults to foreground and stores artifacts under the parent Pi session. Foreground runs and single-agent background runs have a default runtime limit of 120 minutes. An explicit run timeout or single-agent timeout overrides this default. Authorized tasks may use parallel or background children, isolated worktrees, and review/feedback follow-ups through explicit native resume. Nested delegation, workflow scripts, missions, schedules, automatic resume on reload, and the generic `delegate` agent remain disabled. Tool activation stays dynamic through `subagents_enable`.
 
-The Pi adapter requests two independent `proposer` runs before substantive design or implementation and a `panel-reviewer` before patch completion. Both profiles use fresh context and file inspection without shell or editing tools. The parent supplies the diff and runs checks. These are instruction defaults, not runtime gates. Both roles select `openai/gpt-6.2-astra` in the shared settings, independently of the parent model. The existing general-purpose `reviewer` remains separate.
+The Pi adapter requests two independent `proposer` runs before substantive design or implementation and a `panel-reviewer` before patch completion. Both profiles use fresh context and file inspection without shell or editing tools. The parent supplies the diff and runs checks. These are instruction defaults, not runtime gates. Both roles select `openai/gpt-6.3-astra` in the shared settings, independently of the parent model. The existing general-purpose `reviewer` remains separate.
 
 Pi uses native subagents regardless of the terminal. For manual Herdr launches, Home Manager generates `~/.config/herdr-core/templates/proposer.md` and `panel-reviewer.md` from each profile's description, instructions, and tools and from the active settings' model and thinking level, so `hc run proposer "<task>"` and `hc run panel-reviewer "<task>"` start Pi with the role's model, thinking level, and inspection tools. The template starts Pi with `PI_SUBAGENT_CHILD=1` and only `read`, `grep`, `find`, and `ls`. It does not reproduce the profile's system-prompt replacement or its exclusion of global context: the child keeps Pi's default system prompt and loads the global `AGENTS.md`, so the template tells it to start no agents. Such a child has no shell and cannot run `hc send`; the parent waits with `hc wait --children all` and collects the reply with `hc read`.
 
-Subagents default to `openai/gpt-6.2-astra`; the scout selects `openai/gpt-6.2-sol`. The researcher loads its web tools; children do not load the ACP provider through subagent-only extensions. The model allowlist permits explicit overrides to the configured OpenAI chat models.
+Subagents default to `openai/gpt-6.3-astra`; the scout selects `openai/gpt-6.2-sol`. The researcher loads its web tools; children do not load the ACP provider through subagent-only extensions. The model allowlist permits explicit overrides to the configured OpenAI chat models.
 
 The packaged `planner` and `oracle` defaults are overridden to fresh context. The local researcher, reviewer, and worker also use fresh context. Use an explicit `context: "fork"` only when the child genuinely needs the parent transcript; otherwise pass a compact task contract. The researcher skips inherited project instructions because its role prompt and research task provide its operating context. Other agents retain repository instruction inheritance, but fresh children exclude the operator's global context and skills catalog unless explicitly configured otherwise. The child runtime also excludes the operator's `APPEND_SYSTEM.md`; a parent must pass relevant constraints in the task contract rather than assume its whole prompt is inherited. When a child persists a substantial artifact, prefer `outputMode: "file-only"` so the full result is not injected back into the parent context.
 
