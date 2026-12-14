@@ -25,7 +25,7 @@ test("activation settings combine general settings with the explicit package sel
     { source: "npm:pi-lens@4.4.12", skills: [], prompts: [] },
     { source: "npm:pi-interactive-shell@0.18.0", skills: [], prompts: [] },
     "npm:pi-web-access@0.46.0",
-    { source: "npm:pi-subagents@0.84.0", skills: [], prompts: [] },
+    { source: "npm:pi-subagents@0.84.0", extensions: [], skills: [], prompts: [] },
     "npm:pi-claude-subscription@0.2.4",
     { source: "./packages/hindsight", skills: ["skills/hindsight-coding-agent/SKILL.md"], extensions: ["index.ts"], prompts: [], themes: [] },
   ]);
@@ -76,6 +76,7 @@ test("local extension names map to their existing checkout source", () => {
   }
   expect(sources[`${prefix}subagent/config.json`]).toBe("/checkout/modules/pi/files/extensions/subagent/config.json");
   expect(sources[`${prefix}lsp-refactor`]).toBeUndefined();
+  expect(sources[`${prefix}compact-fleet`]).toBe("/checkout/modules/pi/files/extensions/compact-fleet");
   expect(sources[`${prefix}prompt-ui`]).toBe("/checkout/modules/pi/files/extensions/prompt-ui");
 });
 

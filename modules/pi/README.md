@@ -142,7 +142,7 @@ Versioned npm packages are skipped by `pi update --extensions`. Update pins
 through a reviewed repository change, and review package source and release
 notes because Pi packages execute with the permissions of the Pi process.
 
-`pi-subagents` loads only its extension; shared skills and the Pi adapter own delegation guidance instead of bundled skills and prompt templates. It uses packaged agents plus local `researcher`, `reviewer`, and `worker` definitions with profile-specific model routing. Delegation defaults to foreground and stores artifacts under the parent Pi session. Foreground runs and single-agent background runs have a default runtime limit of 120 minutes. An explicit run timeout or single-agent timeout overrides this default. Authorized tasks may use parallel or background children, isolated worktrees, and review/feedback follow-ups through explicit native resume. Nested delegation, workflow scripts, missions, schedules, automatic resume on reload, and the generic `delegate` agent remain disabled. Tool activation stays dynamic through `subagents_enable`.
+Pi installs `pi-subagents` from npm but the [compact Fleet entry point](#compact-fleet) loads its extension once. Shared skills and the Pi adapter own delegation guidance instead of bundled skills and prompt templates. It uses packaged agents plus local `researcher`, `reviewer`, and `worker` definitions with profile-specific model routing. Delegation defaults to foreground and stores artifacts under the parent Pi session. Foreground runs and single-agent background runs have a default runtime limit of 120 minutes. An explicit run timeout or single-agent timeout overrides this default. Authorized tasks may use parallel or background children, isolated worktrees, and review/feedback follow-ups through explicit native resume. Nested delegation, workflow scripts, missions, schedules, automatic resume on reload, and the generic `delegate` agent remain disabled. Tool activation stays dynamic through `subagents_enable`.
 
 The Pi adapter requests two independent `proposer` runs before substantive design or implementation and a `panel-reviewer` before patch completion. Both profiles use fresh context and file inspection without shell or editing tools. The parent supplies the diff and runs checks. These are instruction defaults, not runtime gates. Both roles select `openai/gpt-6.3-astra` in the shared settings, independently of the parent model. The existing general-purpose `reviewer` remains separate.
 
@@ -233,6 +233,14 @@ The Pi adapter adopts selected execution practices from OMP: evidence-driven fai
 [Discovery and task-contract cases](../../agent-core/skills/parallel-research-merge/references/evaluation.md) define expected routing and stopping behavior. Renderer and source checks verify packaging and instruction placement, not automatic selection, model compliance, or an improvement in time or tokens. Apply Home Manager to refresh generated instructions and shared skill copies together, then start a fresh Pi session. Editing the canonical sources alone does not update an already loaded prompt.
 
 ## Local extensions
+
+### Compact Fleet
+
+While native children run, Fleet shows up to four rows above the editor. Each row shows the role, a session title when space permits, the current or most recent tool, and elapsed time. Only file tools can show a basename. Fleet numbers duplicate roles and prioritizes attention and failures when rows overflow. A confirmed success summary disappears after three seconds. A missing child does not count as a success.
+
+With an empty editor, press Down to enter the native roster, then select a child and press Enter to inspect it. Escape returns to the compact view. Left dismisses retained failures from the compact view when the editor is empty. Mixed external or project-pane rosters use the native display. `fleetViewPlacement` in `modules/pi/files/extensions/subagent/config.json` also supports `belowEditor`.
+
+`modules/pi/files/extensions/compact-fleet/` loads the managed npm entry and its private Fleet class in the same Pi module cache. Keep the npm package's `extensions` filter empty to avoid duplicate registration. This adapter targets pi-subagents 0.84.0. If the package loads but the renderer version or shape is unsupported, Pi logs a warning and keeps the native display. When upgrading, check the bundle chunk and run `bash modules/pi/tests/run.sh compact-fleet.test.ts module-config.test.ts` with the managed package installed or `PI_SUBAGENTS_PACKAGE_DIR` set to its directory. The test uses Pi's Node loader and a disposable copy of the real bundle with simulated child state. Apply Home Manager and restart Pi to switch the entry point and settings together.
 
 ### Agent Hub
 

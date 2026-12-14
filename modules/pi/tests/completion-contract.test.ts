@@ -88,7 +88,7 @@ test("installed 0.84 discovery, structured_output, acceptance and configured /ru
       assert.deepEqual(discovery.agentDiagnostics, []);
       for (const name of ['proposer', 'panel-reviewer', 'worker', 'reviewer', 'scout', 'oracle', 'evidence-auditor', 'researcher']) {
         const role = discovery.agents.find(a => a.name === name);
-        assert.equal(role.model, 'openai/gpt-6.2-sol', name);
+        assert.equal(role.model, name === 'scout' ? 'openai/gpt-6.2-sol' : 'openai/gpt-6.3-astra', name);
         assert.ok(!(role.subagentOnlyExtensions ?? []).some(path => path.endsWith('/pi-agy-acp/index.ts')), name);
         if (name === 'researcher') assert.ok(role.subagentOnlyExtensions.some(path => path.endsWith('/pi-web-access/dist/index.js')));
       }

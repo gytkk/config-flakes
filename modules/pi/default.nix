@@ -66,7 +66,9 @@ let
     }
     "npm:pi-web-access@0.46.0"
     {
+      # compact-fleet loads the package entry in the same module graph as its renderer.
       source = "npm:pi-subagents@0.84.0";
+      extensions = [ ];
       skills = [ ];
       prompts = [ ];
     }
@@ -90,6 +92,7 @@ let
     "python-kernel" = mkSymlink "files/extensions/python-kernel";
     "session-artifacts" = mkSymlink "files/extensions/session-artifacts";
     "agent-hub" = mkSymlink "files/extensions/agent-hub";
+    "compact-fleet" = mkSymlink "files/extensions/compact-fleet";
     "terminal-title-reset.ts" = mkSymlink "files/extensions/terminal-title-reset.ts";
   }
   //
