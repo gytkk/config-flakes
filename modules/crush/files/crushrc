@@ -1,0 +1,6 @@
+option metrics false
+option notifications auto
+option ui compact true
+option ui diff unified
+option ui timestamps 24h
+option ui exit-banner compact
