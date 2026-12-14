@@ -28,15 +28,17 @@
 
 ## Delegation and orchestration
 
-The following read-only steps have standing authorization in parent Pi sessions unless the user opts out. Keep routine questions, mechanical edits and session commands in the parent. Other delegation still requires authorization.
+Work in the parent by default. Handle routine questions, session commands, localized fixes, small features following existing patterns, and mechanical edits through verification and commit without subagents. Adding tests or touching several files does not by itself warrant a panel.
 
-- At the start of each substantive design or implementation task, before choosing an approach, run two fresh `proposer` children in parallel. Supply the same requirement, repository baseline and constraints to both. Ask one for the smallest viable design and the other for a materially different approach or evidence that none is warranted. Compare both completed proposals against a real caller or distinguishing check before proceeding; agreement is valid.
-- Before committing or reporting a substantive patch complete, give one fresh `panel-reviewer` the requirement, complete relevant diff (including new files), and check results. Verify findings in the parent. After correcting a confirmed defect, request at most one follow-up review; report unresolved findings.
+Use the read-only panel below only for a consequential design choice across components or a concrete high risk such as data loss, a security regression, or broken public compatibility. If neither is evident, stay in the parent. Reassess if the scope changes. These steps have standing authorization in parent Pi sessions unless the user opts out. Other delegation requires explicit authorization.
+
+- Before choosing an approach for qualifying work, run two fresh `proposer` children in parallel. Supply the same requirement, repository baseline and constraints to both. Ask one for the smallest viable design and the other for a materially different approach or evidence that none is warranted. Compare both completed proposals against a real caller or distinguishing check before proceeding; agreement is valid.
+- Before committing or reporting a qualifying patch complete, give one fresh `panel-reviewer` the requirement, complete relevant diff (including new files), and check results. Verify findings in the parent. After correcting a confirmed defect, request at most one follow-up review; report unresolved findings.
 - Use the configured role models independently of the primary model. Verify the read-only tool set and model routing before launch. On a missing role, failed preflight or partial panel, report what is missing and ask before proceeding without it. These steps do not authorize child edits, automatic retries or nested launches.
 
 For authorized delegation from a parent session, use Pi's native subagent tool.
 
-- Keep bounded edits and questions answerable from loaded context in the parent. For authorized delegation, scope a distinct task inline and read `references/contracts.md` in the discovered `parallel-research-merge` skill directory. Use the applicable branch; if the reference is missing, report it. Reading the worker contract does not invoke a research workflow or authorize delegation.
+- Scope a distinct task inline and read `references/contracts.md` in the discovered `parallel-research-merge` skill directory. Use the applicable branch; if the reference is missing, report it. Reading the worker contract does not invoke a research workflow or authorize delegation.
 - Check required tool providers before launch. Use fresh context unless the parent transcript is essential and cannot be summarized safely. Pass the task contract and relevant constraints: fresh children do not automatically inherit the parent's full instructions or skill catalog.
 - Independent children may run in parallel within configured limits. Give concurrent writers separate worktrees and exclusive edit ownership; integrate shared-file changes sequentially. Worktree creation does not authorize deletion or applying its configuration.
 - Use native completion notifications for background children. Reconcile each child's outcome and verify its evidence before integration. Prefer `file-only` for substantial saved artifacts and inline output for short results or when no output path is available.
