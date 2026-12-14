@@ -16,6 +16,7 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 │   ├── claude-code/
 │   ├── codex/
 │   ├── codexbar/
+│   ├── crush/
 │   ├── gksdud/
 │   ├── herdr/
 │   ├── herdr-core/
@@ -55,6 +56,7 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 | claude-code | 2.1.346 |
 | codex | 0.177.4 |
 | codexbar | 0.87.0 |
+| crush | 1.0.0 |
 | gksdud | 2.1.0 |
 | herdr | 0.9.5 |
 | herdr-core | 0.1.23 |
@@ -111,6 +113,7 @@ The helper selects the host platform, fetches the pinned archive, disables confi
 - README synchronization accepts exactly one single-line literal `version = "...";` assignment per package, with a nonempty version containing only letters, digits, `.`, `+`, `_`, and `-` (starting with a letter or digit). Release versions and `main-<commit>` pins are supported; expressions, interpolation, missing versions, and duplicate assignments fail before publication. The version section and replacement README use unique same-directory staging files that are cleaned up on failure; the original README and any preexisting `README.md.tmp` remain untouched on parse or render failure. Run `bash packages/tests/sync-readme-versions.sh` for fixture-based synchronization and failure-preservation checks.
 - Any updater, evaluation, or build failure stops the job before publication, so no updates from that run reach `main`. A patch preflight failure is reported before that updater changes package metadata. If `main` advances during validation, the push is rejected and a later run validates updates against the new base.
 - The update job uses `GITHUB_TOKEN` with job-scoped `contents: write`. CI currently builds `x86_64-linux`; other platforms are not validated by this workflow.
+- Try [Crush](https://github.com/charmbracelet/crush) with `nix run ./packages#crush` without changing your profile. The updater verifies all three release archives against the stable release checksums before replacing the pins. Run `bash packages/tests/crush-update.sh` to check updates and failure handling. To install it persistently, add `pkgs.crush` to your profile with the catalog overlay enabled and reapply your configuration after pulling updates.
 - `herdr` tracks stable releases and builds from Rust and Zig sources with patches for [Claude administrative command detection](../modules/herdr/README.md#agent-detection) and sidebar status separators. On Linux, the static Ghostty library uses the compiler runtime supplied by the Rust toolchain instead of bundling Zig 0.16's runtime, whose invalid unwind relocations fail to link with GNU ld. Package checks cover plugin APIs and process identification. Cargo dependencies come from the source's `Cargo.lock`; Zig dependencies use its vendored Nix manifest. The hash-pinned source is fetched during evaluation so `nix flake check --no-build` can read both files without building a source derivation first. The executable replacement test uses the build's temporary directory so it can run inside the Linux Nix sandbox. Older nixpkgs inputs use the pinned Zig 0.16 build tool in `apps/herdr/zig.nix`. Its updater pins the source hash and checks every declared patch and the Zig requirement before changing the package.
 - `herdr-core` tracks the stable [Core release manifest](https://releases.herdr.dev/core/latest.json). Its updater verifies all four macOS/Linux archives against the manifest's SHA-256 checksums before atomically replacing the version and hashes. macOS keeps the signed `Herdr Core.app` bundle intact; Linux uses the upstream static executable. Both `herdr-core` and `hc` are installed in every environment, independently of Herdr TUI. The three-hour update job advances the pin; pull its commits and apply Home Manager or NixOS to install updates. `hc update` and the desktop updater defer to Nix rather than replacing store files. Run `bash packages/tests/herdr-core-update.sh` for updater failure-preservation checks.
 - Herdr declares its patch order in `patches.nix`, shared by the Nix build and updater preflight. Preflight applies the complete sequence to a writable temporary source copy, retaining Nix's default fuzz tolerance and rejecting reversed patches. Run `bash packages/tests/check-nix-patches.sh` to check this behavior, and `bash packages/tests/update-all.sh` to check updater selection and failure propagation with local fixtures.
