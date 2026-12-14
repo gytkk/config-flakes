@@ -57,8 +57,11 @@ plannotator inbox status --json
 curl -i -H 'Host: plannotator.pylv.dev' http://127.0.0.1:19435/api/inbox/threads
 ```
 
-3. Expect the listener to return HTTP 403 with `access_token_required`. In the dashboard, route only this hostname through Sepia's existing tunnel to `http://127.0.0.1:19435`, preserving the public Host. Never target the port printed for local agents. No firewall change is needed.
-4. Verify that signed-out visits redirect to Access, another account is denied, and the owner can open and comment on both HTML and Markdown attachments. The browser route must refuse `/mcp` even after login. To withdraw access, remove the tunnel route first. The service reapplies its listener settings on restart.
+3. Expect the listener to return HTTP 403 with `access_token_required`. Cloudflare manages both routing records outside the flake. In Zero Trust, publish `plannotator.pylv.dev` on the `pylv-sepia` tunnel before the catch-all rule. Use `http://127.0.0.1:19435` and preserve the public Host header. Never target the private agent port. No firewall change is needed.
+4. In Cloudflare DNS, verify that `plannotator.pylv.dev` has its own proxied CNAME to `<pylv-sepia-tunnel-id>.cfargotunnel.com`. Without that record, `*.pylv.dev` sends the request to a different origin. Leave the wildcard unchanged.
+5. Verify that signed-out visits redirect to Access, another account is denied, and the owner can open and comment on both HTML and Markdown attachments. The browser route must refuse `/mcp` even after login. To withdraw access, remove the tunnel route first. The service reapplies its listener settings on restart.
+
+If the owner sees HTTP 525 after sign-in, check the exact DNS record and tunnel rule above. A signed-out redirect confirms that Access handles the request but does not test the origin. The browser uses HTTPS to Cloudflare; the connector uses HTTP to the loopback listener.
 
 The [plannotator-artifact skill](../../../agent-core/skills/plannotator-artifact/SKILL.md) is available only on Sepia. The profile links it into the Pi and Codex skill pool and Claude's skills directory, outside the global installation targets. Ask for an HTML preview or a Markdown report, or invoke it in Pi with `/skill:plannotator-artifact`. The agent submits the file locally and returns the Inbox thread link.
 
