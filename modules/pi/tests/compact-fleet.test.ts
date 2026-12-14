@@ -1,22 +1,23 @@
 import { expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 test("the real Pi loader decorates the Fleet instance constructed by the pinned package", () => {
-  const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/npm/node_modules/pi-subagents");
+  const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/packages/pi-subagents");
   const root = mkdtempSync(join(tmpdir(), "pi-compact-fleet-"));
   try {
     const agent = join(root, "agent");
-    const pkg = join(agent, "npm/node_modules/pi-subagents");
+    const pkg = join(agent, "packages/pi-subagents");
     mkdirSync(join(agent, "extensions"), { recursive: true });
     symlinkSync(fileURLToPath(new URL("../files/extensions/compact-fleet", import.meta.url)), join(agent, "extensions/compact-fleet"));
-    for (const name of ["package.json", "bundle", "agents"]) cpSync(join(installed, name), join(pkg, name), { recursive: true });
-    symlinkSync(dirname(installed), join(pkg, "node_modules"));
+    for (const name of ["package.json", "index.js", "src", "agents"]) cpSync(join(installed, name), join(pkg, name), { recursive: true });
+    execFileSync("chmod", ["-R", "u+w", pkg]); // Copies inherit read-only Nix store modes.
+    symlinkSync(join(installed, "node_modules"), join(pkg, "node_modules"));
     // Observe construction in a disposable copy, without substituting a mock renderer.
-    const chunk = join(pkg, "bundle/chunk-ZWGOHOGI.js");
+    const chunk = join(pkg, "src/tui/fleet-status.js");
     writeFileSync(chunk, readFileSync(chunk, "utf8").replace("this.state = state;", "this.state = state; globalThis.fleet = this;"));
     const script = `
       import assert from 'node:assert/strict';

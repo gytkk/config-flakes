@@ -4,8 +4,6 @@
   "forceTopLevelAsync": false,
   "autoResume": false,
   "disabledFeatures": ["workflow-scripts"],
-  "toolActivation": "dynamic",
-  "toolDescriptionMode": "compact",
   "inlineToolDisplay": "summary",
   "fleetView": true,
   "fleetViewPlacement": "aboveEditor",

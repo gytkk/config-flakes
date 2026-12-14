@@ -65,13 +65,6 @@ let
       prompts = [ ];
     }
     "npm:pi-web-access@0.46.0"
-    {
-      # compact-fleet loads the package entry in the same module graph as its renderer.
-      source = "npm:pi-subagents@0.90.0";
-      extensions = [ ];
-      skills = [ ];
-      prompts = [ ];
-    }
     "npm:pi-claude-bridge@0.13.3"
     {
       source = "./packages/hindsight";
@@ -261,6 +254,7 @@ in
         ".pi/agent/extensions/launch-environment.ts".source = launchEnvironment;
       }
       // {
+        ".pi/agent/packages/pi-subagents".source = import ./subagents.nix { inherit pkgs; };
         "${hindsightPackage}/package.json".text = builtins.toJSON {
           name = "hindsight-pi";
           pi = {

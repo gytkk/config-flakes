@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
@@ -40,13 +40,14 @@ const cases: Array<{ value: unknown; valid: boolean }> = [
 ];
 
 test("installed 0.90 discovery, structured_output, acceptance and configured /run routing work without launching a child", () => {
-  const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/npm/node_modules/pi-subagents");
+  const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/packages/pi-subagents");
   expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.90.0");
   const root = mkdtempSync(join(tmpdir(), "pi-worker-contract-"));
   try {
     const pkg = join(root, "package");
     mkdirSync(pkg);
     for (const name of ["src", "agents", "package.json"]) cpSync(join(installed, name), join(pkg, name), { recursive: true });
+    execFileSync("chmod", ["-R", "u+w", pkg]); // Copies inherit read-only Nix store modes.
     const deps = join(pkg, "node_modules");
     mkdirSync(deps);
     const hostModules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -77,14 +78,61 @@ test("installed 0.90 discovery, structured_output, acceptance and configured /ru
       import { mapConcurrent, Semaphore } from './package/src/runs/shared/parallel-utils.js';
       import { resolveDisabledFeatureSurface, disabledFeatureUseError } from './package/src/shared/disabled-features.js';
       import { registerSlashCommands } from './package/src/slash/slash-commands.js';
-      import { readFileSync } from 'node:fs';
-      import { discoverAgents } from './package/src/agents/agents.js';
+      import { readFileSync, writeFileSync } from 'node:fs';
+      import { discoverAgents, clearAgentDiscoveryCache } from './package/src/agents/agents.js';
       import { compactForegroundDetails } from './package/src/shared/utils.js';
       import { resolveStepBehavior, resolveEffectiveOutputSchema } from './package/src/runs/shared/child-launch-plan.js';
       import { resolveEffectiveAcceptance, resolveAcceptanceReportMode } from './package/src/runs/shared/acceptance.js';
       import { createStructuredOutputRuntime, createStructuredOutputFileCapture, clearStructuredOutputCaptures, readStructuredOutput, readStructuredOutputAcceptanceReport } from './package/src/runs/shared/structured-output.js';
       import registerRuntime from './package/src/runs/shared/subagent-prompt-runtime.js';
-      const discovery = discoverAgents(process.cwd(), 'user', undefined, { globalNpmRoot: process.cwd() + '/empty-npm' });
+      const discover = () => discoverAgents(process.cwd(), 'user', undefined, { globalNpmRoot: process.cwd() + '/empty-npm' });
+      import { coreDefault } from './package/src/runs/shared/herdr-machine.js';
+      import { serializeAgent } from './package/src/agents/agent-serializer.js';
+      const placed = () => discover().agents.flatMap(a => {
+        const machine = a.machine ?? coreDefault(a, { requiredExtensions: [] });
+        return machine ? [[a.name, machine]] : [];
+      }).sort();
+      const env = process.env;
+      for (const key of ['HERDR_ENV', 'HERDR_PANE_ID', 'PI_SUBAGENT_CHILD', 'PI_SUBAGENTS_HERDR_BRIDGE', 'HC_TERMINAL_ID', 'HC_TERMINAL_SOCKET']) delete env[key];
+      assert.deepEqual(placed(), []);
+      env.HC_TERMINAL_ID = 't3y';
+      assert.deepEqual(placed(), []);
+      env.HC_TERMINAL_SOCKET = '/tmp/test-core.sock';
+      env.SSH_CONNECTION = 'remote';
+      assert.deepEqual(placed(), [['panel-reviewer', 'local'], ['proposer', 'local'], ['reviewer', 'local']]);
+      const coreReviewer = discover().agents.find(a => a.name === 'reviewer');
+      assert.equal(coreReviewer.machine, undefined);
+      for (const tool of ['/tmp/tool-ext.ts', 'custom.js', 'custom.ts']) {
+        assert.equal(coreDefault({ ...coreReviewer, tools: ['read', tool] }, {}), undefined);
+      }
+      assert.ok(!serializeAgent(coreReviewer).includes('machine: local'));
+      assert.equal(coreDefault({ ...coreReviewer, runner: { type: 'pi' } }, {}), 'local');
+      for (const run of [{ context: 'fork' }, { worktree: true }, { outputSchema: {} }, { fast: true },
+        { toolBudget: {} }, { permissions: {} }, { extensionBindings: {} }, { requiredExtensions: [{}] }]) {
+        assert.equal(coreDefault(coreReviewer, run), undefined, JSON.stringify(run));
+      }
+      const settingsPath = env.PI_CODING_AGENT_DIR + '/settings.json';
+      const original = readFileSync(settingsPath, 'utf8');
+      const modified = JSON.parse(original);
+      const roles = modified.subagents.agentOverrides;
+      roles.proposer.machine = false;
+      roles.reviewer.machine = 'another-host';
+      roles['panel-reviewer'].fast = true;
+      writeFileSync(settingsPath, JSON.stringify(modified));
+      clearAgentDiscoveryCache();
+      assert.deepEqual(placed(), [['reviewer', 'another-host']]);
+      writeFileSync(settingsPath, original);
+      clearAgentDiscoveryCache();
+      for (const flag of ['PI_SUBAGENT_CHILD', 'PI_SUBAGENTS_HERDR_BRIDGE', 'HERDR_ENV']) {
+        env[flag] = '1';
+        env.HERDR_PANE_ID = 'pane';
+        assert.deepEqual(placed(), []);
+        delete env[flag];
+        delete env.HERDR_PANE_ID;
+      }
+      delete env.HC_TERMINAL_ID;
+      delete env.HC_TERMINAL_SOCKET;
+      const discovery = discover();
       assert.deepEqual(discovery.agentDiagnostics, []);
       for (const name of ['proposer', 'panel-reviewer', 'worker', 'reviewer', 'scout', 'oracle', 'evidence-auditor', 'researcher']) {
         const role = discovery.agents.find(a => a.name === name);

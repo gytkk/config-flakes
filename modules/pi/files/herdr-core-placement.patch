@@ -1,0 +1,80 @@
+--- a/src/agents/agents.ts
++++ b/src/agents/agents.ts
+@@ -192,1 +192,2 @@
+-	machine?: string;
++	machine?: string;
++	coreEligible?: boolean;
+@@ -1744,5 +1745,8 @@
+-		if (projectOverride && projectSettingsPath) {
+-			return applyCustomAgentOverride(withUserOverride, projectOverride, { scope: "project", path: projectSettingsPath });
+-		}
+-
+-		return withUserOverride;
++		const resolved = projectOverride && projectSettingsPath
++			? applyCustomAgentOverride(withUserOverride, projectOverride, { scope: "project", path: projectSettingsPath })
++			: withUserOverride;
++		if (agent.source === "user" && ["proposer", "panel-reviewer", "reviewer"].includes(agent.name)
++			&& agent.machine === undefined && userOverride?.machine === undefined && projectOverride?.machine === undefined) {
++			return { ...resolved, coreEligible: true };
++		}
++		return resolved;
+--- a/src/runs/shared/herdr-machine.ts
++++ b/src/runs/shared/herdr-machine.ts
+@@ -10,1 +10,19 @@
+-export { shellQuoteRemote as shellQuote } from "./herdr-connection.ts";
++export { shellQuoteRemote as shellQuote } from "./herdr-connection.ts";
++
++// Only infer placement at launch. Never serialize a desktop's default into an agent file.
++export function coreDefault(agent: import("../../agents/agents.ts").AgentConfig, run: {
++	context?: string; worktree?: boolean; fast?: boolean; outputSchema?: unknown; toolBudget?: unknown;
++	permissions?: unknown; extensionBindings?: unknown; requiredExtensions?: readonly unknown[];
++}): string | undefined {
++	const env = process.env;
++	if (!agent.coreEligible || !env.HC_TERMINAL_ID?.trim() || !path.isAbsolute(env.HC_TERMINAL_SOCKET?.trim() ?? "")
++		|| (env.HERDR_ENV === "1" && env.HERDR_PANE_ID?.trim())
++		|| env.PI_SUBAGENT_CHILD === "1" || env.PI_SUBAGENTS_HERDR_BRIDGE === "1") return;
++	if ((run.context ?? agent.defaultContext) !== "fresh" || run.worktree || (run.fast ?? agent.fast)
++		|| run.outputSchema || agent.outputSchema || run.permissions || agent.permissions || run.toolBudget || agent.toolBudget
++		|| run.extensionBindings || run.requiredExtensions?.length || agent.extensions?.length || agent.subagentOnlyExtensions?.length
++		|| agent.tools?.some(tool => tool.includes("/") || tool.endsWith(".ts") || tool.endsWith(".js"))
++		|| agent.launcher || agent.allowNestedSubagents || agent.excludeTools?.length || agent.mcpDirectTools?.length
++		|| (agent.runner && agent.runner.type !== "pi")) return;
++	return REX_LOCAL_MACHINE;
++}
+--- a/src/runs/foreground/subagent-executor.ts
++++ b/src/runs/foreground/subagent-executor.ts
+@@ -124,1 +124,1 @@
+-import { formatHerdrMachineRunnerUnsupported, resolveMachinePlacement } from "../shared/herdr-machine.ts";
++import { coreDefault, formatHerdrMachineRunnerUnsupported, resolveMachinePlacement } from "../shared/herdr-machine.ts";
+@@ -4356,2 +4356,6 @@
+-	const requestedMachine = params.machine ?? agentConfig.machine;
+-	const requiredExtensions = data.requiredExtensions ?? deps.childRuntime?.requiredExtensions ?? resolveRequiredChildExtensions(data.parentPiSessionId);
++	const requiredExtensions = data.requiredExtensions ?? deps.childRuntime?.requiredExtensions ?? resolveRequiredChildExtensions(data.parentPiSessionId);
++	const requestedMachine = params.machine ?? agentConfig.machine ?? coreDefault(agentConfig, {
++		context: data.contextPolicy.contextForAgent(agentConfig.name), worktree: params.worktree, fast: params.fast,
++		outputSchema: params.outputSchema, toolBudget: data.toolBudget ?? data.configToolBudget,
++		permissions: deps.config.permissions, extensionBindings: params.extensionBindings, requiredExtensions,
++	});
+@@ -4361,1 +4365,2 @@
+-			foregroundMachine = resolveMachinePlacement({ machine: requestedMachine, cwd: ctx.cwd, stepCwd: params.machineCwd, runner: { agentName: agentConfig.name, runnerType: agentConfig.runner?.type, worktree: params.worktree } }).machine;
++			const placementCwd = params.machine ?? agentConfig.machine ? ctx.cwd : effectiveCwd;
++			foregroundMachine = resolveMachinePlacement({ machine: requestedMachine, cwd: placementCwd, stepCwd: params.machineCwd, runner: { agentName: agentConfig.name, runnerType: agentConfig.runner?.type, worktree: params.worktree } }).machine;
+--- a/src/runs/background/async-execution.ts
++++ b/src/runs/background/async-execution.ts
+@@ -15,1 +15,1 @@
+-import { formatHerdrMachineRunnerUnsupported, PLACED_RESTORE_UNSUPPORTED, resolveMachinePlacement } from "../shared/herdr-machine.ts";
++import { coreDefault, formatHerdrMachineRunnerUnsupported, PLACED_RESTORE_UNSUPPORTED, resolveMachinePlacement } from "../shared/herdr-machine.ts";
+@@ -1124,1 +1124,5 @@
+-		const requestedMachine = s.machine ?? launchMachine ?? a.machine;
++		const requestedMachine = s.machine ?? launchMachine ?? a.machine ?? coreDefault(a, {
++			context: params.contextForAgent?.(s.agent), worktree: s.worktree, fast: s.fast ?? params.fast,
++			outputSchema: effectiveBehavior.outputSchema, toolBudget: s.toolBudget ?? params.toolBudget ?? params.configToolBudget,
++			permissions: ctx.permissions, requiredExtensions: params.requiredExtensions ?? ctx.childRuntime?.requiredExtensions ?? resolveRequiredChildExtensions(ctx.parentSessionId ?? ctx.currentSessionId),
++		});
+@@ -1946,1 +1950,5 @@
+-	const requestedMachine = params.machine ?? agentConfig.machine;
++	const requestedMachine = params.machine ?? agentConfig.machine ?? coreDefault(agentConfig, {
++		context: params.context, worktree: params.worktree, fast: params.fast, outputSchema: params.structuredOutputSchema,
++		toolBudget: params.toolBudget ?? params.configToolBudget, permissions: permissionRules, extensionBindings,
++		requiredExtensions: params.requiredExtensions ?? ctx.childRuntime?.requiredExtensions ?? resolveRequiredChildExtensions(ctx.parentSessionId ?? ctx.currentSessionId),
++	});
