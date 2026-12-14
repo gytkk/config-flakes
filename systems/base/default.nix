@@ -41,7 +41,6 @@ in
     ../../modules/antigravity
     ../../modules/claude
     ../../modules/codex
-    ../../modules/crush
     ../../modules/ghostty
     ../../modules/git
     ../../modules/herdr
@@ -74,7 +73,6 @@ in
       antigravity.enable = lib.mkDefault true;
       claude.enable = lib.mkDefault true;
       codex.enable = lib.mkDefault true;
-      crush.enable = lib.mkDefault true;
       ghostty.enable = lib.mkDefault true;
       git.enable = lib.mkDefault true;
       herdr.enable = lib.mkDefault true;

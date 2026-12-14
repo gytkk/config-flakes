@@ -485,17 +485,7 @@ def check_nvim_override(path: Path, doc: dict[str, Any], errors: list[str]) -> N
             expect(isinstance(target, str) and target, f"{path_str}.links.{group} must be a non-empty string", errors)
 
 
-def check_crush(path: Path, doc: dict[str, Any], errors: list[str]) -> None:
-    check_common(path, doc, errors)
-    document = doc.get("document")
-    check_document_template(str(path), document, errors)
-    if isinstance(document, dict):
-        require_keys(document, ["primary", "fg_base", "bg_base", "on_primary"], str(path), errors)
-        expect(len(document) == 56, f"{path}: expected all 56 Crush palette fields", errors)
-
-
 JSON_CHECKS = {
-    ROOT / "templates" / "crush" / "official-template.json": check_crush,
     ROOT / "templates" / "k9s" / "official-template.json": check_k9s,
     ROOT / "templates" / "ghostty" / "official-template.json": check_ghostty,
     ROOT / "templates" / "nvim" / "official-template.json": check_nvim,
