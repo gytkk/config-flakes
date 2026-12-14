@@ -795,6 +795,40 @@ def k9s_theme_doc(ctx: dict[str, Any], root: Path) -> dict[str, Any]:
     return render_template_value(template["document"], build_k9s_slots(ctx))
 
 
+def crush_theme_doc(ctx: dict[str, Any], root: Path) -> dict[str, str]:
+    template = load_json(root / "templates" / "crush" / "official-template.json")
+    ui = ctx["roles"]["ui"]
+    light = ctx["meta"]["variant"] == "light"
+    surfaces = (ui["bg"], ui["bgElevated"], ui["bgAlt"])
+
+    def ink(color: str, backgrounds: tuple[str, ...] = surfaces) -> str:
+        for step in range(101):
+            candidate = mix(color, ui["fg"], step / 100)
+            if all(contrast_ratio(candidate, surface) >= 4.5 for surface in backgrounds):
+                return candidate
+        raise RuntimeError(f"{ctx['meta']['id']}: Crush {color} cannot reach 4.5:1 contrast")
+
+    slots = {
+        name: ink(ctx["palette"][name])
+        for name in (
+            "blue", "magenta", "cyan", "orange", "red", "pink", "green", "yellow",
+            "blueBright", "magentaBright", "cyanBright", "greenBright", "yellowBright",
+        )
+    }
+    slots["secondary_text"] = ink(mix(ui["fg"], ui["fgInactive"], 0.45))
+    slots["inactive"] = ink(ui["fgInactive"])
+    slots["muted"] = ink(ui["fgMuted"])
+    for change in ("added", "removed"):
+        color = ctx["roles"]["vcs"][change]
+        code = soft_background(color, ui["bg"], light=light, strength=0.91)
+        gutter = soft_background(color, ui["bg"], light=light, strength=0.82)
+        slots[change] = ink(color, (code, gutter))
+        slots[f"{change}_code"] = code
+        slots[f"{change}_gutter"] = gutter
+
+    return render_template_value(resolve_context_value(template["document"], ctx), slots)
+
+
 def build_pi_slots(ctx: dict[str, Any]) -> dict[str, str]:
     p = ctx["palette"]
     r = ctx["roles"]
@@ -1011,6 +1045,7 @@ def generate_theme(theme_path: Path, template: dict[str, Any], root: Path) -> di
     nvim_path = root / "exports" / "nvim" / f"{theme_id}.lua"
     starship_path = root / "exports" / "starship" / f"{theme_id}.toml"
     tmux_path = root / "exports" / "tmux" / f"{theme_id}.conf"
+    crush_path = root / "exports" / "crush" / f"{theme_id}.json"
     pi_path = root / "exports" / "pi" / f"{theme_id}.json"
     herdr_path = root / "exports" / "herdr" / f"{theme_id}.toml"
 
@@ -1020,6 +1055,7 @@ def generate_theme(theme_path: Path, template: dict[str, Any], root: Path) -> di
         nvim_path: nvim_lua(ctx, root),
         starship_path: starship_theme_toml(ctx, root),
         tmux_path: tmux_theme_conf(ctx, root),
+        crush_path: render_json(crush_theme_doc(ctx, root)),
         pi_path: render_json(pi_theme_doc(ctx, root)),
         herdr_path: herdr_theme_toml(ctx, root),
     }

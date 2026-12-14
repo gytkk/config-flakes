@@ -21,7 +21,7 @@ themes/
 ├── core/                      # canonical theme definitions
 ├── templates/                 # app templates
 ├── overrides/                 # Ghostty, Neovim, Starship YAML patches
-├── exports/                   # ghostty, herdr, k9s, nvim, pi, starship, tmux
+├── exports/                   # crush, ghostty, herdr, k9s, nvim, pi, starship, tmux
 ├── generate.py                # Python exporters
 ├── validate.py                # canonical schema validator and YAML parser
 ├── validate_overrides.py      # app override validation
@@ -267,6 +267,7 @@ This checks both:
 
 Current generators:
 
+- `crush` -> `themes/exports/crush/*.json`
 - `ghostty` -> `themes/exports/ghostty/*.conf`
 - `herdr` -> `themes/exports/herdr/*.toml`
 - `k9s` -> `themes/exports/k9s/*.yaml`
@@ -277,6 +278,7 @@ Current generators:
 
 Adapter templates:
 
+- `themes/templates/crush/official-template.json` -> Crush TUI and embedded terminal palette
 - `themes/templates/ghostty/official-template.json` -> Ghostty theme template
   derived from the config reference and existing local terminal config
 - `themes/templates/herdr/official-template.json` -> Herdr inline theme template derived from the v0.9.5 configuration structs and palette definitions; all scalar custom color fields are mapped to canonical roles or derived colors
@@ -404,7 +406,7 @@ Instead use this progression:
 
 This keeps exceptions visible and isolated.
 
-Ghostty, Neovim, and Starship support overrides. See [`overrides/SCHEMA.md`](overrides/SCHEMA.md) for the templates, supported values, and merge precedence. Herdr, K9s, Pi, and tmux currently use their canonical theme mappings and app templates without a YAML override layer.
+Ghostty, Neovim, and Starship support overrides. See [`overrides/SCHEMA.md`](overrides/SCHEMA.md) for the templates, supported values, and merge precedence. Crush, Herdr, K9s, Pi, and tmux currently use their canonical theme mappings and app templates without a YAML override layer.
 
 Use overrides for app-specific exceptions like:
 
@@ -424,4 +426,6 @@ Herdr exports contain `[theme]` and `[theme.custom]` tables. The module combines
 
 Pi tool result backgrounds use subdued palette blue for success and palette orange for errors. General success and error indicators retain their diagnostic colors, and tool diffs retain their VCS colors.
 
-The current generator emits Ghostty, Herdr, K9s, Neovim, Pi, Starship, and tmux themes. VSCode's app-local theme is outside this pipeline. Edit canonical definitions, templates, or supported YAML overrides, then regenerate the exports instead of editing generated files directly.
+Crush uses the canonical background and foreground for its canvas and embedded terminal. Text accents move toward the foreground as needed for 4.5:1 contrast on the main and raised surfaces. Diff text uses the same target on tinted code and gutter backgrounds.
+
+The current generator emits Crush, Ghostty, Herdr, K9s, Neovim, Pi, Starship, and tmux themes. VSCode's app-local theme is outside this pipeline. Edit canonical definitions, templates, or supported YAML overrides, then regenerate the exports instead of editing generated files directly.
