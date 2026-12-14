@@ -16,7 +16,7 @@ test("the real Pi loader decorates the Fleet instance constructed by the pinned 
     for (const name of ["package.json", "bundle", "agents"]) cpSync(join(installed, name), join(pkg, name), { recursive: true });
     symlinkSync(dirname(installed), join(pkg, "node_modules"));
     // Observe construction in a disposable copy, without substituting a mock renderer.
-    const chunk = join(pkg, "bundle/chunk-AKOIVLA5.js");
+    const chunk = join(pkg, "bundle/chunk-ZWGOHOGI.js");
     writeFileSync(chunk, readFileSync(chunk, "utf8").replace("this.state = state;", "this.state = state; globalThis.fleet = this;"));
     const script = `
       import assert from 'node:assert/strict';

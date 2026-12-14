@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
-// Only the display fields used from pi-subagents 0.84.0. Never read prompts,
+// Only the display fields used from pi-subagents 0.90.0. Never read prompts,
 // tool arguments, output, or assistant messages to infer activity.
 type Activity = {
   index?: number; status?: string; sessionName?: string; label?: string;

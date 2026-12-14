@@ -39,9 +39,9 @@ const cases: Array<{ value: unknown; valid: boolean }> = [
   { value: { ...completed, summary: "한".repeat(2000), checks: Array(16).fill({ command: "x".repeat(1000), result: "passed", evidence: "x".repeat(1000) }) }, valid: true },
 ];
 
-test("installed 0.84 discovery, structured_output, acceptance and configured /run routing work without launching a child", () => {
+test("installed 0.90 discovery, structured_output, acceptance and configured /run routing work without launching a child", () => {
   const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/npm/node_modules/pi-subagents");
-  expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.84.0");
+  expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.90.0");
   const root = mkdtempSync(join(tmpdir(), "pi-worker-contract-"));
   try {
     const pkg = join(root, "package");

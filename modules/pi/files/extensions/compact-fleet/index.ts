@@ -11,8 +11,8 @@ export default async function compactFleet(pi: ExtensionAPI) {
   if (process.env.PI_SUBAGENT_CHILD !== "1" && process.env.PI_SUBAGENTS_HERDR_BRIDGE !== "1") {
     try {
       const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-      if (version !== "0.84.0") throw new Error(`unsupported pi-subagents ${version}`);
-      const { SubagentFleetStatus } = await import(join(root, "bundle/chunk-AKOIVLA5.js"));
+      if (version !== "0.90.0") throw new Error(`unsupported pi-subagents ${version}`);
+      const { SubagentFleetStatus } = await import(join(root, "bundle/chunk-ZWGOHOGI.js"));
       installCompactFleet(SubagentFleetStatus.prototype);
     } catch (error) {
       console.warn(`Compact Fleet unavailable; using native display: ${error}`);

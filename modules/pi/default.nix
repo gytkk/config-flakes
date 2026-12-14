@@ -67,7 +67,7 @@ let
     "npm:pi-web-access@0.46.0"
     {
       # compact-fleet loads the package entry in the same module graph as its renderer.
-      source = "npm:pi-subagents@0.84.0";
+      source = "npm:pi-subagents@0.90.0";
       extensions = [ ];
       skills = [ ];
       prompts = [ ];
