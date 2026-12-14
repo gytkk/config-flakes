@@ -14,7 +14,7 @@ The module exposes every generated colorscheme from `themes/exports/nvim/`, load
 
 - Neovim 0.12's built-in `vim._core.ui2` handles messages and the command line when a UI is attached. `shortmess` includes `W` to suppress `"written"` messages natively.
 - The built-in global statusline (`laststatus=3`, `modules/vim/files/lua/config/statusline.lua`) displays mode, Git branch, relative file path and flags, diagnostic counts, filetype, cursor position, and scroll percentage without displaying Minuet status (`lualine.nvim` is not used).
-- Neo-tree provides the left sidebar. Telescope handles file, text, Git and LSP searches, and Fugitive provides Git status and diffs. image.nvim renders inline images using ImageMagick and the Kitty graphics protocol; use a compatible terminal. Markdown previews do not download remote images.
+- The Neo-tree sidebar expands directories to reveal the current file within the selected root as you switch buffers. Telescope handles file, text, Git and LSP searches, and Fugitive provides Git status and diffs. image.nvim renders inline images using ImageMagick and the Kitty graphics protocol; use a compatible terminal. Markdown previews do not download remote images.
 - Persistence saves directory and branch-aware sessions and restores them on bare `nvim` startup.
 - Blink combines LSP, snippets, paths, and buffers in a completion menu. Minuet displays automatic AI suggestions as dimmed inline text.
 - Nix installs language servers, configured through `nvim-lspconfig` definitions with native `vim.lsp.config` and `vim.lsp.enable`. Rust uses rust-analyzer from the active rustup toolchain, with Neovim watching Rust files to avoid a macOS server watcher startup stall.
