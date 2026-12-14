@@ -66,6 +66,7 @@ let
     }
     "npm:pi-web-access@0.46.0"
     "npm:pi-claude-bridge@0.13.3"
+    "npm:pi-claude-marketplace@0.24.0"
     {
       source = "./packages/hindsight";
       skills = [ "skills/hindsight-coding-agent/SKILL.md" ];
