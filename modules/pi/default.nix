@@ -72,7 +72,7 @@ let
       skills = [ ];
       prompts = [ ];
     }
-    "npm:pi-claude-subscription@0.2.4"
+    "npm:pi-claude-bridge@0.13.3"
     {
       source = "./packages/hindsight";
       skills = [ "skills/hindsight-coding-agent/SKILL.md" ];
