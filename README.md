@@ -207,7 +207,7 @@ The [OpenAI API module](modules/openai-api/README.md) supplies `with-openai` to 
 
 ### Crush
 
-The [Crush module](modules/crush/README.md) installs the coding agent and links its global settings to the checkout on every device. Provider logins and model selections stay local.
+The [Crush module](modules/crush/README.md) installs the coding agent and links its global settings to the checkout on every device. Crush starts in YOLO mode by default. Provider logins and overrides of the shared model defaults stay local.
 
 ### Pi coding agent
 

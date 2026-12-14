@@ -1,3 +1,7 @@
+option default-mode yolo
+model large openai/gpt-6.3-astra --reasoning-effort high
+model small openai/gpt-6-luna --reasoning-effort low
+
 option metrics false
 option notifications auto
 option ui compact true
