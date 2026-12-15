@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,6 +34,36 @@ test("activation settings combine general settings with the explicit package sel
 
 test.each(["devsisters", "jari"])("%s inherits the shared Pi settings", (environment: string) => {
   expect(moduleConfig[environment].settings).toEqual(settings);
+});
+
+test("only fresh Devsisters workspace sessions get the bridge model", () => {
+  expect(moduleConfig.devsisters.packages).toContain("pi-workspace");
+  expect(moduleConfig.enabled.packages).not.toContain("pi-workspace");
+  const script = fileURLToPath(new URL("../files/workspace-model.sh", import.meta.url));
+  const launch = (directory: string, args: string[], child = false) => {
+    const result = spawnSync("bash", [script, "/bin/echo", moduleConfig.workspaceModel, ...args], {
+      cwd: directory, encoding: "utf8", env: { ...process.env, HOME: home, PI_SUBAGENT_CHILD: child ? "1" : "" },
+    });
+    expect(result.status).toBe(0);
+    return result.stdout.trim();
+  };
+  const home = mkdtempSync(join(tmpdir(), "pi-home-"));
+  try {
+    const workspace = join(home, "workspace");
+    const nested = join(workspace, "repo", "src");
+    for (const dir of [nested, join(home, "development"), join(home, "workspace-old")]) mkdirSync(dir, { recursive: true });
+    const model = "--model claude-bridge/claude-opus-5-5";
+    expect(launch(workspace, [])).toBe(model);
+    expect(launch(nested, ["--", "--model"])).toBe(`${model} -- --model`);
+    expect(launch(join(home, "development"), [])).toBe("");
+    expect(launch(join(home, "workspace-old"), [])).toBe("");
+    expect(launch(nested, [], true)).toBe("");
+    for (const args of [["--model", "custom"], ["--models", "openai/*"], ["-c"], ["--session", "abc"], ["auth", "check"]]) {
+      expect(launch(nested, args)).toBe(args.join(" "));
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test("interactive shell uses managed lean, deferred, local-only configuration", () => {

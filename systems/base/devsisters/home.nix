@@ -41,6 +41,7 @@
   # outside an interactive shell still authenticate.
   modules.claude.otelTokenFile = config.age.secrets.databricks-token.path;
   modules.claude.mumu.enable = true;
+  modules.pi.workspaceModel = "claude-bridge/claude-opus-5-5";
 
   # Construct OTEL headers at runtime using the decrypted token (shells and Codex)
   programs.zsh.initContent = lib.mkAfter ''

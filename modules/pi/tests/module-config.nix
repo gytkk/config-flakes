@@ -13,13 +13,13 @@ let
       flakeDirectory = "/checkout";
       themeExports = { };
     }).options.modules.pi.settingsFile.default;
-  devsistersSettings =
+  devsistersPi =
     (import ../../../systems/base/devsisters/home.nix {
       inherit lib;
       config = { };
       username = "test";
       homeDirectory = "/home/test";
-    }).modules.pi.settingsFile or defaultSettings;
+    }).modules.pi;
   evaluate =
     {
       herdrEnabled ? true,
@@ -36,11 +36,13 @@ let
           fetchzip = args: "/fixtures/${args.name}";
           herdr.src = "/herdr";
           pi.name = "pi";
+          symlinkJoin = args: { inherit (args) name; };
         };
         config = {
           modules.pi = {
             enable = true;
             settingsFile = defaultSettings;
+            workspaceModel = null;
             installPackage = true;
             launchEnvironment = {
               enable = false;
@@ -87,7 +89,8 @@ in
     recordPi = false;
   };
   disabled = evaluate { herdrEnabled = false; };
-  devsisters = evaluate { pi.settingsFile = devsistersSettings; };
+  devsisters = evaluate { pi = devsistersPi; };
+  workspaceModel = devsistersPi.workspaceModel;
   # A jari worker: its own pinned Pi, started with jari-worker.service's fixed environment.
   jari = evaluate {
     herdrEnabled = false;

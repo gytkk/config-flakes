@@ -9,6 +9,20 @@
 
 let
   cfg = config.modules.pi;
+  piPackage =
+    if cfg.workspaceModel == null then
+      pkgs.pi
+    else
+      pkgs.symlinkJoin {
+        name = "pi-workspace";
+        paths = [ pkgs.pi ];
+        postBuild = ''
+          unlink "$out/bin/pi"
+          cp ${pkgs.writeShellScript "pi" ''
+            exec ${pkgs.bash}/bin/bash ${./files/workspace-model.sh} ${pkgs.pi}/bin/pi ${lib.escapeShellArg cfg.workspaceModel} "$@"
+          ''} "$out/bin/pi"
+        '';
+      };
   agentCoreOutput = import ../../agent-core/nix/render.nix { inherit pkgs; } { runtime = "pi"; };
   mkSymlink = path: config.lib.file.mkOutOfStoreSymlink "${flakeDirectory}/modules/pi/${path}";
 
@@ -214,6 +228,12 @@ in
       description = "Install Pi itself. Turn off where another installer pins the Pi that runs, such as a jari worker.";
     };
 
+    workspaceModel = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Default provider/model for fresh Pi CLI sessions under ~/workspace.";
+    };
+
     launchEnvironment = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -239,7 +259,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = lib.optional cfg.installPackage pkgs.pi ++ [
+    home.packages = lib.optional cfg.installPackage piPackage ++ [
       pkgs.mcp-nixos
       pkgs.python3
       pkgs.ast-grep
