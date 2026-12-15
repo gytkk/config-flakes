@@ -145,6 +145,8 @@ Skill 검증은 각 디렉터리의 `SKILL.md` frontmatter에서 `name`과 `desc
 
 모든 output root에는 `.agent-core-generated` marker가 있다. Skill 파일에도 generated marker를 넣기 때문에 생성 결과를 canonical source로 오인하지 않아야 한다.
 
+에이전트가 새 Git worktree의 경로를 정할 때는 `~/.worktrees/<repo>/<task>`를 사용한다. `<repo>`는 기본 checkout의 디렉터리 이름이고 `<task>`는 작업마다 구분되는 짧은 이름이다. 사용자나 프로젝트가 경로를 지정하면 그 경로를 따른다.
+
 ### Claude Code
 
 ```text

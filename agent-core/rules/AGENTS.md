@@ -39,6 +39,7 @@ Project instructions closer to the working directory override global defaults wi
 - Unless the user asks otherwise, commit each completed and validated change using only files changed for the current task.
   Follow the repository's commit style, falling back to a small imperative Conventional Commit when none is established.
 - Do not push unless the user explicitly requests it.
+- When choosing a path for a new Git worktree, use `~/.worktrees/<repo>/<task>` unless the user or project specifies another location. Use the main checkout directory name for `<repo>` and a unique short name for `<task>`.
 
 ## Repository and tool use
 

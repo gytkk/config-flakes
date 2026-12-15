@@ -1,6 +1,6 @@
 {
-  codex = "sha256-NskU9zsJrC2U7K482Eu5fCQHLtTEAmNnaQLRZcWbKnA=";
-  claude = "sha256-7adQ8yGzH4SundNe2AngUvZOXVJ2D5vo4l1DFkQFUG8=";
-  pi = "sha256-/VDjTD9k1KZfSy8RB9yGDgVDrekXipfubSKDcNLXlNg=";
-  antigravity = "sha256-0z7KUA+Oyn50hKADzOvDtJ2SMf2an3ogz5kId8u8pco=";
+  codex = "sha256-jFZTayZGSIfg/iroO2zRFtyTMdP7Kf7yXgoocBkg8/c=";
+  claude = "sha256-/d1EDPCOFTMhV65mLNI1nXeGny7odM+jM0y97RMZTmI=";
+  pi = "sha256-AlGWT7/xJ+gQ5bzLjByI6VYcRzK3KKgsfnmLVyqoiu4=";
+  antigravity = "sha256-yNCt0n9KGRzy+aGCDMK4s0TARjzEJKYU33oRFoKp7QQ=";
 }
