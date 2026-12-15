@@ -45,6 +45,12 @@ in
     pkgs.google-cloud-sdk
   ];
 
+  # RootlessKit copies /run/current-system at startup. After GC, runc still needs busctl to select the user manager.
+  xdg.configFile."systemd/user/pi-mote-docker.service.d/10-system-profile.conf".text = ''
+    [Service]
+    Environment=PATH=/run/wrappers/bin:/etc/profiles/per-user/gytkk/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/system/sw/bin
+  '';
+
   # pi-mote 웹 프런트엔드 GHCR 자동 업데이터
   xdg.dataFile = {
     "mote-web-updater/compose.yaml".source = ./mote-web-updater/compose.yaml;
