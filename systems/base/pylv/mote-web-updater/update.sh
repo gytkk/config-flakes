@@ -71,8 +71,8 @@ if [[ -n "$id" ]]; then
   previous_origin=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$id" |
     awk '!found && index($0, "MOTE_WEB_ORIGIN=") == 1 {print substr($0, 17); found=1}')
   previous_port=$(docker inspect --format '{{if .NetworkSettings.Ports}}{{with index .NetworkSettings.Ports "8080/tcp"}}{{range .}}{{printf "%s:%s\n" .HostIp .HostPort}}{{end}}{{end}}{{end}}' "$id" |
-    awk 'NR == 1 && /^127\.0\.0\.1:[1-9][0-9]*$/ {port = substr($0, 11)} NR > 1 {port = ""; exit} END {if (port != "") print port}')
-  healthy=$(docker inspect --format '{{.State.Running}} {{.State.Health.Status}}' "$id")
+    awk 'NF {count++} /^127\.0\.0\.1:[1-9][0-9]*$/ {port = substr($0, 11)} END {if (count == 1) print port}')
+  healthy=$(docker inspect --format '{{.State.Running}} {{with index .State "Health"}}{{.Status}}{{else}}unknown{{end}}' "$id")
   if [[ "$previous" == "$target" && "$previous_origin" == "$origin" && "$previous_port" == "$port" && "$healthy" == "true healthy" ]]; then exit 0; fi
   is_pinned_digest "$previous" || { echo "Existing frontend is not digest-pinned; refusing to replace it" >&2; exit 1; }
   if [[ "$healthy" != "true healthy" ]] || ! is_valid_hosted_origin "$previous_origin" || ! is_valid_port "$previous_port"; then

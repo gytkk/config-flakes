@@ -112,6 +112,52 @@ before activation. Container definitions, resource limits, health checks,
 broker behavior, and product-specific deployment checks belong to that
 revision's operating documentation, not a second copy in this repository.
 
+## Mote frontend
+
+Apply the reviewed configuration from the configured checkout as described above. The new jobs wait for an explicit enable marker. The legacy frontend continues serving on port 4180 without updates until cutover. The API route and Access policy do not change. Keep the copy of the deployment scripts in [the host profile](../../base/pylv/mote-web-updater/) in sync with pi-mote's deploy/web directory.
+
+For the first cutover, run the following as the service owner in a subshell. Verify the old container is healthy and leave it running while preparing the blue slot. If preparation fails, do not release port 4180. The proxy takes that port only once, so plan for a brief interruption. If restarting the legacy container fails, inspect the dedicated engine before retrying.
+
+```bash
+(
+  set -eu
+  unset DOCKER_CONTEXT MOTE_WEB_PORT MOTE_WEB_BLUE_PORT MOTE_WEB_GREEN_PORT
+  export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/pi-mote-docker.sock"
+  export MOTE_WEB_STATE_DIR="$HOME/.local/state/mote-web"
+  export MOTE_WEB_IMAGE_REPO=ghcr.io/gytkk/mote-viewer
+  export MOTE_WEB_ORIGIN=https://mote.pylv.dev
+  legacy=mote-web-frontend-1
+  test "$(docker inspect -f '{{.State.Health.Status}}' "$legacy")" = healthy
+  MOTE_WEB_IMAGE=$(docker inspect -f '{{.Config.Image}}' "$legacy")
+  export MOTE_WEB_IMAGE
+  test ! -e "$MOTE_WEB_STATE_DIR/enabled"
+  if test ! -e "$MOTE_WEB_STATE_DIR/route.json"; then
+    node "$HOME/.local/share/mote-web-updater/blue-green.mjs" prepare
+  else
+    test "$(jq -r '.active.image' "$MOTE_WEB_STATE_DIR/route.json")" = "$MOTE_WEB_IMAGE"
+    test "$(jq -r '.active.slot' "$MOTE_WEB_STATE_DIR/route.json")" = blue
+    test "$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' mote-web-blue-frontend-1)" = "$MOTE_WEB_IMAGE healthy"
+    curl --noproxy '*' --max-time 3 -fsS http://127.0.0.1:4181/ -o /dev/null
+  fi
+  systemctl --user stop pi-mote-web-{update,check}.timer
+  docker stop "$legacy"
+  if ! (touch "$MOTE_WEB_STATE_DIR/enabled" &&
+        systemctl --user start pi-mote-web-proxy.service &&
+        curl --noproxy '*' --retry 5 --retry-connrefused --max-time 3 -fsS http://127.0.0.1:4180/ -o /dev/null &&
+        test "$(curl --noproxy '*' --max-time 3 -fsS http://127.0.0.1:4180/_mote/config.json)" = '{"hostedOrigin":"https://mote.pylv.dev"}'); then
+    if test -e "$MOTE_WEB_STATE_DIR/enabled"; then
+      mv "$MOTE_WEB_STATE_DIR/enabled" "$MOTE_WEB_STATE_DIR/disabled"
+    fi
+    systemctl --user stop pi-mote-web-proxy.service
+    docker start "$legacy"
+    exit 1
+  fi
+  systemctl --user start pi-mote-web-{check,update}.timer
+)
+```
+
+Verify the signed-in Chat page and API, then check the user journal for pi-mote-web-check and pi-mote-web-update. They run every minute and every two minutes respectively. On failure, the check starts pi-mote-web-recover separately so that probes continue during recovery. Recovery can restart only the dedicated engine after repeated scope permission failures during an outage. After three unsuccessful attempts, inspect the proxy and both slots manually. A healthy check resets the retry count. Retain both local images and the state directory. For rollback, stop both timers and wait for the update, check and recovery services to finish, move the enable marker aside, stop the proxy and start the legacy container on the dedicated engine.
+
 ## Menu by pylv
 
 The static Astro origin listens only on `127.0.0.1:12369` for

@@ -1,5 +1,42 @@
 { inputs, pkgs, ... }:
 let
+  webState = "%h/.local/state/mote-web";
+  webEnabled = "${webState}/enabled";
+  webCommand = "/etc/profiles/per-user/gytkk/bin/node %h/.local/share/mote-web-updater/blue-green.mjs";
+  webEnvironment = [
+    "MOTE_WEB_IMAGE_REPO=ghcr.io/gytkk/mote-viewer"
+    "MOTE_WEB_ORIGIN=https://mote.pylv.dev"
+    "MOTE_WEB_STATE_DIR=${webState}"
+    "MOTE_WEB_PORT=4180"
+  ];
+  webJob = action: {
+    Unit = {
+      Description = "Mote frontend: ${action}";
+      ConditionPathExists = webEnabled;
+      Wants = [
+        "pi-mote-docker.service"
+        "pi-mote-web-proxy.service"
+      ];
+      After = [
+        "pi-mote-docker.service"
+        "pi-mote-web-proxy.service"
+      ];
+    };
+    Service = {
+      Type = "oneshot";
+      UMask = "0077";
+      TimeoutStartSec = "5min";
+      Environment =
+        webEnvironment
+        ++ [
+          "PATH=/run/wrappers/bin:/etc/profiles/per-user/gytkk/bin:/run/current-system/sw/bin"
+          "DOCKER_HOST=unix://%t/pi-mote-docker.sock"
+          "XDG_RUNTIME_DIR=%t"
+        ]
+        ++ (if action == "check" then [ "MOTE_WEB_RECOVER_DOCKER=1" ] else [ ]);
+      ExecStart = "${webCommand} ${action}";
+    };
+  };
   localSkills =
     (builtins.fromTOML (builtins.readFile ../../../agent-core/manifest.toml)).skill_sources.local;
   artifactSkill =
@@ -53,6 +90,7 @@ in
 
   # pi-mote 웹 프런트엔드 GHCR 자동 업데이터
   xdg.dataFile = {
+    "mote-web-updater/blue-green.mjs".source = ./mote-web-updater/blue-green.mjs;
     "mote-web-updater/compose.yaml".source = ./mote-web-updater/compose.yaml;
     "mote-web-updater/update.sh" = {
       source = ./mote-web-updater/update.sh;
@@ -75,29 +113,43 @@ in
     Install.WantedBy = [ "default.target" ];
   };
 
-  systemd.user.services.pi-mote-web-update = {
+  systemd.user.services.pi-mote-web-proxy = {
     Unit = {
-      Description = "Pull and update the Mote web frontend container from GHCR";
-      Wants = [ "pi-mote-docker.service" ];
-      After = [
-        "pi-mote-docker.service"
-        "network-online.target"
-      ];
+      Description = "Loopback proxy for the Mote static frontend";
+      ConditionPathExists = webEnabled;
+    };
+    Service = {
+      Environment = webEnvironment;
+      ExecStart = "${webCommand} proxy";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.services.pi-mote-web-update = webJob "update";
+  systemd.user.services.pi-mote-web-recover = webJob "check";
+  systemd.user.services.pi-mote-web-check = {
+    Unit = {
+      Description = "Probe the Mote frontend without waiting for Docker";
+      ConditionPathExists = webEnabled;
+      OnFailure = [ "pi-mote-web-recover.service" ];
     };
     Service = {
       Type = "oneshot";
-      UMask = "0077";
-      TimeoutStartSec = "5min";
-      Environment = [
-        "PATH=/run/wrappers/bin:/etc/profiles/per-user/gytkk/bin:/run/current-system/sw/bin"
-        "DOCKER_HOST=unix://%t/pi-mote-docker.sock"
-        "XDG_RUNTIME_DIR=%t"
-        "MOTE_WEB_IMAGE_REPO=ghcr.io/gytkk/mote-viewer"
-        "MOTE_WEB_ORIGIN=https://mote.pylv.dev"
-        "MOTE_WEB_PORT=4180"
-      ];
-      ExecStart = "${pkgs.bash}/bin/bash %h/.local/share/mote-web-updater/update.sh";
+      Environment = webEnvironment;
+      ExecStart = "${webCommand} probe";
+      TimeoutStartSec = "12s";
     };
+  };
+  systemd.user.timers.pi-mote-web-check = {
+    Unit.Description = "Check the Mote frontend every minute";
+    Timer = {
+      OnActiveSec = "30s";
+      OnUnitActiveSec = "1min";
+      AccuracySec = "5s";
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 
   systemd.user.timers.pi-mote-web-update = {
