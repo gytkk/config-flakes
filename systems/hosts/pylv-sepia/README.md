@@ -87,6 +87,12 @@ curl --fail http://127.0.0.1:8888/health/ready
 
 Tailscale Serve proxies tailnet HTTPS on port 443 to the loopback API. Before rollout, enable HTTPS certificates for the tailnet, check that sepia's Serve port 443 is unused and that tailnet policy allows the intended clients, then apply sepia first. Verify with `tailscale serve status` on sepia and `curl --fail https://pylv-sepia.tailbbb9bf.ts.net/health/ready` from a tailnet client. Do not enable Funnel. Nginx separately serves the LAN at `192.168.0.2:443` with a DNS-01 certificate and a LAN subnet allowlist. Check it with `curl --resolve hindsight.pylv.dev:443:192.168.0.2 https://hindsight.pylv.dev/health/ready`. The [managed clients](../../../modules/pi/README.md#hindsight-memory) do not use the existing Cloudflare Tunnel; retiring that external route is a separate operation. Both private routes still require the Hindsight bearer token for authenticated API calls. Keep the token in `/var/lib/hindsight/client-key` and the OAuth credentials private. Back up the Hindsight PostgreSQL database for memory recovery.
 
+## Mote rootless Docker
+
+The [Sepia user profile](../../base/pylv/sepia.nix) adds a PATH fallback to the existing pi-mote-docker user service. RootlessKit copies the current system link into its private /run at startup. When Nix collects that generation, runc can still find busctl through the live system profile and identify the user systemd manager. Keep cgroup v2 and systemd delegation enabled.
+
+After applying the configuration, run `systemctl --user daemon-reload` and check `systemctl --user show pi-mote-docker.service -p DropInPaths -p Environment`. The PATH should end in `/nix/var/nix/profiles/system/sw/bin`. A running engine needs one restart to inherit the change. Schedule a maintenance window because this briefly interrupts the frontend. Pause the Mote web timers, wait for any update or recovery to finish, and check that only the expected frontend containers use the dedicated engine. Run `systemctl --user restart pi-mote-docker.service`, verify the frontend on port 4180 and resume the timers. After a later generation switch and garbage collection, verify that the next frontend replacement starts without another engine restart.
+
 ## Container services
 
 Podman runs the Ghost container declared in
