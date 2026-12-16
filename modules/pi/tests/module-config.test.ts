@@ -32,11 +32,18 @@ test("activation settings combine general settings with the explicit package sel
   expect(moduleConfig.enabled.activation).toEqual({ before: ["linkGeneration"], after: ["writeBoundary"] });
 });
 
-test.each(["devsisters", "jari"])("%s inherits the shared Pi settings", (environment: string) => {
-  expect(moduleConfig[environment].settings).toEqual(settings);
+test.each(["devsisters", "jari"])("%s selects Opus for the parent and all subagents without changing other settings", (environment: string) => {
+  const expected = structuredClone(settings);
+  expected.defaultProvider = "claude-bridge";
+  expected.defaultModel = "claude-opus-5-5";
+  expected.subagents.defaultModel = "claude-bridge/claude-opus-5-5";
+  for (const role of Object.values<{ model?: string }>(expected.subagents.agentOverrides)) {
+    if (role.model) role.model = expected.subagents.defaultModel;
+  }
+  expect(moduleConfig[environment].settings).toEqual(expected);
 });
 
-test("only fresh Devsisters workspace sessions get the bridge model", () => {
+test("only fresh Devsisters workspace sessions get an explicit launcher model", () => {
   expect(moduleConfig.devsisters.packages).toContain("pi-workspace");
   expect(moduleConfig.enabled.packages).not.toContain("pi-workspace");
   const script = fileURLToPath(new URL("../files/workspace-model.sh", import.meta.url));

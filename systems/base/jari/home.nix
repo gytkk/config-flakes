@@ -68,6 +68,7 @@ in
     # jari leaves ~/.pi alone but runs its own pinned Pi from jari-worker.service's fixed
     # environment, which never reads the shell profile.
     pi = {
+      settingsFile = import ../devsisters/pi-settings.nix;
       installPackage = false;
       hindsightTokenFile = "/run/secrets/hindsight-client-token";
       launchEnvironment = {

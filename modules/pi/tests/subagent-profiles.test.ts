@@ -48,8 +48,8 @@ describe("specialist profiles", () => {
   test.each([
     ["enabled", "proposer", "openai/gpt-6.3-astra", "high"],
     ["enabled", "panel-reviewer", "openai/gpt-6.3-astra", "high"],
-    ["devsisters", "proposer", "openai/gpt-6.3-astra", "high"],
-    ["devsisters", "panel-reviewer", "openai/gpt-6.3-astra", "high"],
+    ["devsisters", "proposer", "claude-bridge/claude-opus-5-5", "high"],
+    ["devsisters", "panel-reviewer", "claude-bridge/claude-opus-5-5", "high"],
   ])("%s gives hc a %s template with the role's model and inspection tools only", (environment, name, model, thinking) => {
     const template = moduleConfig[environment].hcTemplates[`herdr-core/templates/${name}.md`];
     const { fields, body } = profile(name);
