@@ -35,8 +35,8 @@ test("activation settings combine general settings with the explicit package sel
 test.each(["devsisters", "jari"])("%s selects Opus for the parent and all subagents without changing other settings", (environment: string) => {
   const expected = structuredClone(settings);
   expected.defaultProvider = "claude-bridge";
-  expected.defaultModel = "claude-opus-5-5";
-  expected.subagents.defaultModel = "claude-bridge/claude-opus-5-5";
+  expected.defaultModel = "claude-opus-5-6";
+  expected.subagents.defaultModel = "claude-bridge/claude-opus-5-6";
   for (const role of Object.values<{ model?: string }>(expected.subagents.agentOverrides)) {
     if (role.model) role.model = expected.subagents.defaultModel;
   }
@@ -59,7 +59,7 @@ test("only fresh Devsisters workspace sessions get an explicit launcher model", 
     const workspace = join(home, "workspace");
     const nested = join(workspace, "repo", "src");
     for (const dir of [nested, join(home, "development"), join(home, "workspace-old")]) mkdirSync(dir, { recursive: true });
-    const model = "--model claude-bridge/claude-opus-5-5";
+    const model = "--model claude-bridge/claude-opus-5-6";
     expect(launch(workspace, [])).toBe(model);
     expect(launch(nested, ["--", "--model"])).toBe(`${model} -- --model`);
     expect(launch(join(home, "development"), [])).toBe("");

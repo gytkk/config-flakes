@@ -29,9 +29,9 @@ The module also installs:
 
 When session recording and its Pi provider are enabled, Home Manager installs a shutdown extension without changing Pi settings. It passes only the persisted session's ID and path to the [session recorder](../agent-session-record/README.md). `--no-session` and session files outside the default store are skipped.
 
-`settings.json` is a private, writable regular file on each machine, not a checkout symlink. The Devsisters Macs and Jari worker use `systems/base/devsisters/pi-settings.nix` to select `claude-bridge/claude-opus-5-5` for the parent and all subagents, including the scout. Other devices use the defaults in `modules/pi/files/settings.json`. Trusted project settings can override these defaults. Jari keeps its worker-pinned Pi binary.
+`settings.json` is a private, writable regular file on each machine, not a checkout symlink. The Devsisters Macs and Jari worker use `systems/base/devsisters/pi-settings.nix` to select `claude-bridge/claude-opus-5-6` for the parent and all subagents, including the scout. Other devices use the defaults in `modules/pi/files/settings.json`. Trusted project settings can override these defaults. Jari keeps its worker-pinned Pi binary.
 
-On the Devsisters Macs, the Pi launcher passes `--model claude-bridge/claude-opus-5-5` for fresh sessions in `~/workspace` and its descendants. This takes precedence over project defaults. Explicit model options, session selectors, and subagents bypass the launcher default. In `~/development` and elsewhere Pi uses its normal settings.
+On the Devsisters Macs, the Pi launcher passes `--model claude-bridge/claude-opus-5-6` for fresh sessions in `~/workspace` and its descendants. This takes precedence over project defaults. Explicit model options, session selectors, and subagents bypass the launcher default. In `~/development` and elsewhere Pi uses its normal settings.
 
 Nix combines the selected settings with the `extensionPackages` selection in `modules/pi/default.nix` to generate the common settings. Home Manager merges these into the local file before linking the new generation; common top-level keys take precedence, while other local keys are preserved except the retired managed `powerline`, `bashMode`, and `workingVibe` keys. Pi creates `deviceId` on first ChatGPT login and keeps it, `trackingId`, and `lastChangelogVersion` local. The sync rejects these fields in common settings. Existing symlink installations are migrated without writing their local state back to the checkout.
 
@@ -119,7 +119,7 @@ Outside Devsisters, the parent defaults to `openai/gpt-6.3-astra` through the Ch
 
 ### Claude subscription
 
-`pi-claude-bridge` uses the Claude Agent SDK and the Claude Code login. Run `claude auth login`, then select `/model claude-bridge/claude-opus-5-5` in Pi. The bridge inherits the shell environment, so check for `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` and cloud provider settings before relying on subscription billing. Pi controls tool execution. Claude Code permission rules do not protect Pi tool calls.
+`pi-claude-bridge` uses the Claude Agent SDK and the Claude Code login. Run `claude auth login`, then select `/model claude-bridge/claude-opus-5-6` in Pi. The bridge inherits the shell environment, so check for `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` and cloud provider settings before relying on subscription billing. Pi controls tool execution. Claude Code permission rules do not protect Pi tool calls.
 
 `pkgs.pi` calls the official upstream Nix package definition from a pinned source release. [App package maintenance](../../packages/README.md#updates-and-ci) owns that source pin. Apply Home Manager to install the pinned Pi version and synchronize common settings.
 
