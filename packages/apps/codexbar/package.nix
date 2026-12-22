@@ -5,27 +5,27 @@
 }:
 
 let
-  version = "0.87.0";
+  version = "0.88.0";
 
   platformMap = {
     "aarch64-darwin" = {
       target = "macos-arm64";
-      hash = "sha256-yuuymP2ft/H2uc7OXe2I1khYrxXFVEjn3bCTVgSKTCE=";
+      hash = "sha256-HoSBxzeGDHbH5jBnlviPoJ/MiZdUrwP9UWavp8AJhM8=";
     };
 
     "x86_64-darwin" = {
       target = "macos-x86_64";
-      hash = "sha256-3l1XWN8lMNoZQrJr9ujSc42R7qu8C0BL7kCK1sVDrb8=";
+      hash = "sha256-2AB2jNn9tNMj6pqiK47r4CrJprJ1OQQXCv9rOXHpOwk=";
     };
 
     "x86_64-linux" = {
       target = "linux-musl-x86_64";
-      hash = "sha256-QxnaWNET+BdI+xajbymoQdH4RxBtR3gDZycyF0JEKME=";
+      hash = "sha256-oKNz0OdVMI4TkXMD3ugjtyF4K0L6/S+oLcotGvm0gJE=";
     };
 
     "aarch64-linux" = {
       target = "linux-musl-aarch64";
-      hash = "sha256-oiNq2j6ShI5E5Y5NF07JCE64dSt7eEW/LSQd1fOna1w=";
+      hash = "sha256-0OWjpM/prggBM21rpgFbatDE8COmMEX9gxpyAHWi1tI=";
     };
   };
 
