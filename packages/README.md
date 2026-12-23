@@ -52,9 +52,9 @@ The [trading-agent repository](https://github.com/gytkk/trading-agent) owns its 
 
 | App | Version |
 |-----|---------|
-| claude-code | 2.1.356 |
-| codex | 0.179.0 |
-| codexbar | 0.88.0 |
+| claude-code | 2.1.357 |
+| codex | 0.180.0 |
+| codexbar | 0.88.1 |
 | gksdud | 2.1.0 |
 | herdr | 0.9.5 |
 | herdr-core | 0.1.23 |
