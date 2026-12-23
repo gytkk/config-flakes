@@ -138,7 +138,7 @@ The npm entries in `modules/pi/default.nix` and the source build in `modules/pi/
 | `pi-lens` | `4.4.12` | LSP diagnostics/navigation, semantic rename, AST search and replacement preview |
 | `pi-web-access` | `0.46.0` | Web search, source checks, and content fetching |
 | `pi-subagents` | [5781b594](https://github.com/nicobailon/pi-subagents/commit/5781b5946a1df709e6021ce71875a6b4091cebfe) | Foreground-first delegated Pi sessions |
-| [`pi-claude-bridge`](https://github.com/elidickinson/pi-claude-bridge) | `0.13.3` | Claude models through the Claude Agent SDK and the Claude Code login |
+| [`pi-claude-bridge`](https://github.com/elidickinson/pi-claude-bridge) | `0.13.4` | Claude models through the Claude Agent SDK and the Claude Code login |
 | [`pi-claude-marketplace`](https://github.com/acolomba/pi-claude-marketplace) | `0.24.0` | Browse and manage Claude plugins with `/claude:plugin` |
 
 Versioned npm packages are skipped by `pi update --extensions`. Update pins
