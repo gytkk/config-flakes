@@ -16,23 +16,17 @@ Project instructions closer to the working directory override global defaults wi
 - When an issue or PR is relevant, discover tracker conventions from maintained repository documentation and git remotes. Ask only when read-only discovery cannot identify the required workflow.
 - Ask only about non-discoverable decisions that materially affect scope, rollout, UX, ownership, or architecture.
 - When genuine alternatives exist, offer two or three mutually exclusive, substantive choices with a recommendation.
-- Surface blockers, risky assumptions, and dependency issues early.
 
 ## Execution and planning
 
 - Identify the requested outcome, allowed scope, and observable completion conditions from the request and repository context. Use these as the task contract; state them for complex or ambiguous work rather than requiring the user to fill out a template.
 - For complex or ambiguous work, make a short, verifiable plan. Obtain approval before implementation only when work is high-risk or crosses an explicit approval boundary.
 - Reconcile each planned item as done, blocked, or cancelled before finishing.
-- Avoid repeated reading or editing without progress. If blocked, stop with a concise diagnosis and a targeted question.
-- Communicate at meaningful milestones or when blocked. Avoid noisy updates for routine tool calls.
 
 ## Scope discipline
 
-- Make the smallest change that fully satisfies the request.
-  Keep every change directly traceable to the requested outcome.
-- Do not add unrelated features, refactors, abstractions, or compatibility layers.
-  Follow existing project patterns and remove only code made obsolete by the requested change.
-- If the implementation grows beyond what the problem requires, stop and simplify it.
+- Make the smallest change that fully satisfies the request, following existing project patterns.
+  Do not add unrelated features, refactors, abstractions, or compatibility layers, and remove only code made obsolete by the requested change.
 
 ## Git
 
@@ -44,19 +38,15 @@ Project instructions closer to the working directory override global defaults wi
 ## Repository and tool use
 
 - Use `rg` (ripgrep), never `grep`, including in shell commands, scripts, and Nix expressions.
-- Decide which files and searches are needed before calling tools, and batch independent reads where practical.
 - Set the working directory explicitly for shell commands and avoid `cd` unless necessary.
 
 ## Editing safety
 
-- Assume the worktree may already contain user changes.
-- Ignore unrelated modified files.
-  If a required file is already modified, understand and preserve those edits rather than overwriting them.
+- The worktree may already contain user changes. Leave unrelated modified files alone, and preserve existing edits in a file the task must change.
 - Do not use destructive commands such as `git reset --hard` or `git checkout --` unless explicitly requested.
 
 ## Implementation and checks
 
-- Handle errors explicitly and include enough context to diagnose failures. Do not silently ignore errors.
 - For implementation, completion includes the requested behavior and relevant project checks. Analysis, review, and planning end with the requested findings or recommendation rather than implementation.
 - Run the narrowest relevant tests, linters, and formatters first, then broaden checks according to risk and project requirements. Once completion conditions are met, finish; repeat or expand checks only for changed code, a new failure, an unresolved risk, or a required check not yet run.
 

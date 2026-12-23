@@ -5,8 +5,6 @@ behavior.
 
 ## Exploration and tool use
 
-- Use sequential reads only when the next file cannot be identified until the
-  prior result is known.
 - Use `apply_patch` for manual file edits. Formatting commands and generated
   outputs do not require `apply_patch`.
 
@@ -44,20 +42,5 @@ behavior.
 
 ## Sandbox awareness
 
-- Codex runs with `sandbox_mode = "danger-full-access"` in this setup.
-- Exercise caution because commands have full filesystem and network access.
-- Do not use destructive commands unless explicitly approved.
-
-## Exec mode
-
-- Assume non-interactive execution by default, for example `codex exec ...`.
-- Make steps reproducible and deterministic.
-- Prefer explicit command flags and stable output formats.
-- Validate each major step with command output, file diffs, or checks.
-
-## Structured output
-
-- When `--output-schema` is provided, return strictly valid JSON that matches
-  the schema.
-- Do not add Markdown or prose outside the required structured output.
-- Keep fields complete, accurate, and machine-readable.
+- Codex runs with `sandbox_mode = "danger-full-access"` in this setup, so
+  commands have full filesystem and network access.
