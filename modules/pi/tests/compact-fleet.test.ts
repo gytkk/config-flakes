@@ -125,3 +125,43 @@ test("the real Pi loader decorates the Fleet instance constructed by the pinned 
     rmSync(root, { recursive: true, force: true });
   }
 }, 35000);
+
+test("a placed child answers an unsaved trust prompt with no and defers to saved decisions", () => {
+  const installed = process.env.PI_SUBAGENTS_PACKAGE_DIR ?? join(homedir(), ".pi/agent/packages/pi-subagents");
+  const root = mkdtempSync(join(tmpdir(), "pi-placed-trust-"));
+  try {
+    const agent = join(root, "agent");
+    mkdirSync(join(agent, "extensions"), { recursive: true });
+    mkdirSync(join(agent, "packages"));
+    symlinkSync(fileURLToPath(new URL("../files/extensions/compact-fleet", import.meta.url)), join(agent, "extensions/compact-fleet"));
+    symlinkSync(installed, join(agent, "packages/pi-subagents"));
+    for (const name of ["new", "trusted/child", "declined"]) mkdirSync(join(root, name), { recursive: true });
+    writeFileSync(join(agent, "trust.json"), JSON.stringify({ [join(root, "trusted")]: true, [join(root, "declined")]: false }));
+    const script = `
+      const { discoverAndLoadExtensions } = await import(process.argv[1]);
+      const { extensions, errors } = await discoverAndLoadExtensions([], process.cwd(), process.env.PI_CODING_AGENT_DIR);
+      const handlers = extensions.flatMap(e => e.handlers.get("project_trust") ?? []);
+      const answers = [];
+      for (const name of ["new", "trusted/child", "declined"])
+        for (const handler of handlers) answers.push(await handler({ type: "project_trust", cwd: process.cwd() + "/" + name }, {}));
+      console.log(JSON.stringify({ errors, answers }));
+      process.exit(0);
+    `;
+    const load = (bridge: string) => {
+      const result = spawnSync("node", ["--input-type=module", "-e", script, import.meta.resolve("@earendil-works/pi-coding-agent")], {
+        cwd: root, encoding: "utf8", timeout: 30000,
+        env: {
+          ...process.env, HOME: root, PI_CODING_AGENT_DIR: agent, PI_SUBAGENT_CHILD: "0", JITI_FS_CACHE: "0",
+          PI_SUBAGENTS_HERDR_BRIDGE: bridge, PI_SUBAGENTS_HERDR_RUN_ID: "trust-test", PI_SUBAGENTS_HERDR_RUNTIME_DIR: root,
+        },
+      });
+      if (result.error) throw result.error;
+      expect(result.stderr).toBe("");
+      return JSON.parse(result.stdout);
+    };
+    expect(load("1")).toEqual({ errors: [], answers: [{ trusted: "no" }, { trusted: "undecided" }, { trusted: "undecided" }] });
+    expect(load("0")).toEqual({ errors: [], answers: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 35000);

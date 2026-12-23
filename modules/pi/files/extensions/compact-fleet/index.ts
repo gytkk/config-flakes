@@ -1,4 +1,4 @@
-import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { getAgentDir, ProjectTrustStore, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { installCompactFleet } from "./panel";
@@ -10,6 +10,13 @@ export default async function compactFleet(pi: ExtensionAPI) {
   const managed = join(getAgentDir(), "packages/pi-subagents");
   const root = existsSync(managed) ? managed : join(getAgentDir(), "npm/node_modules/pi-subagents");
   const { default: register } = await import(join(root, "index.js"));
+  if (process.env.PI_SUBAGENTS_HERDR_BRIDGE === "1") {
+    // Nobody answers the trust prompt in a placed child, and it blocks the bridge until the parent gives up.
+    // Skip project resources for this run only; a saved decision for the folder or a parent still applies.
+    pi.on("project_trust", ({ cwd }) => ({
+      trusted: new ProjectTrustStore(getAgentDir()).get(cwd) === null ? "no" : "undecided",
+    }));
+  }
   if (process.env.PI_SUBAGENT_CHILD !== "1" && process.env.PI_SUBAGENTS_HERDR_BRIDGE !== "1") {
     try {
       const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
