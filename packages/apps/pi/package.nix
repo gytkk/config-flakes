@@ -6,13 +6,13 @@
 }:
 
 let
-  version = "1.11.0";
+  version = "1.12.0";
   # Upstream 1.5.0 omits pi-schema from both workspace packing and install overrides.
   needsSchemaFix = version == "1.5.0";
   # The upstream package reads lockfiles and the model catalog during evaluation.
   source = builtins.fetchTarball {
     url = "https://github.com/earendil-works/pi/archive/refs/tags/v${version}.tar.gz";
-    sha256 = "sha256-mpYCgSricM4sIPjjlb88CszuQAwZXpFoWERLAKnA3MI=";
+    sha256 = "sha256-ivbJVyL22LtbPofPM7DuOa0G54Vq6iHL6gAtwnRBVfk=";
   };
 in
 callPackage "${source}/nix/package.nix" {
