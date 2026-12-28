@@ -104,6 +104,24 @@ local function check()
     assert(state.path == workspace and state.winid and vim.api.nvim_win_is_valid(state.winid),
       "Startup explorer must stay in the launching directory even when the restored file belongs to another project")
   ]], { workspace })
+
+  local function expect_entry(name, visible)
+    assert(vim.wait(3000, function()
+      return vim.rpcrequest(child, "nvim_exec_lua", [[
+        local name, visible = ...
+        local state = require("neo-tree.sources.manager").get_state("filesystem")
+        local lines = vim.api.nvim_buf_get_lines(state.bufnr, 0, -1, false)
+        local listing = table.concat(lines, "\n")
+        return listing:find("readme.md", 1, true) and (listing:find(name, 1, true) ~= nil) == visible
+      ]], { name, visible })
+    end, 50), "Expected Neo-tree visibility for " .. name .. ": " .. tostring(visible))
+  end
+  expect_entry("created.txt", false)
+  vim.fn.writefile({ "created externally" }, workspace .. "/created.txt")
+  expect_entry("created.txt", true)
+  assert(vim.fn.delete(workspace .. "/created.txt") == 0)
+  expect_entry("created.txt", false)
+
   vim.rpcrequest(child, "nvim_exec_lua", [[
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       vim.wo[win].wrap = false

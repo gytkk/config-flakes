@@ -32,7 +32,11 @@ end
 function M.setup()
   require("neo-tree").setup({
     event_handlers = require("plugins.lsp").file_events(),
-    filesystem = { bind_to_cwd = false, follow_current_file = { enabled = true, leave_dirs_open = true } },
+    filesystem = {
+      bind_to_cwd = false,
+      follow_current_file = { enabled = true, leave_dirs_open = true },
+      use_libuv_file_watcher = true,
+    },
     window = { position = "left", width = 40, mappings = { h = "close_node", l = "open" } },
   })
   require("telescope").setup({
