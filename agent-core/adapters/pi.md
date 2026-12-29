@@ -28,9 +28,14 @@
 
 ## Delegation and orchestration
 
-Work in the parent by default. Handle routine questions, session commands, localized fixes, small features following existing patterns, and mechanical edits through verification and commit without subagents. Adding tests or touching several files does not by itself warrant a panel.
+Work in the parent by default. Handle routine questions, session commands, localized fixes, small features following existing patterns, and mechanical edits through verification and commit without subagents. Review these changes yourself before committing.
 
-Use the read-only panel below only for a consequential design choice across components or a concrete high risk such as data loss, a security regression, or broken public compatibility. If neither is evident, stay in the parent. Reassess if the scope changes. These steps have standing authorization in parent Pi sessions unless the user opts out. Other delegation requires explicit authorization.
+Use the read-only panel below, both proposers and reviewer, only for work that is large and complex. It qualifies when both conditions hold:
+
+- Large: it substantially changes the behavior of several components, such as a new subsystem, a cross-component redesign, or a data migration. File count, diff length, tests, documentation, and generated files do not establish size.
+- Complex: it requires an unsettled design decision that would be costly to reverse, or its correctness depends on interactions between components that the available checks cannot adequately cover.
+
+Risk alone does not qualify a small change: for a contained change to security, data handling, or compatibility, run targeted checks in the parent and report the remaining risk. When in doubt, stay in the parent. Decide before choosing an approach, and reconsider only if the scope grows; finishing a patch is not itself a reason to launch a reviewer. These steps have standing authorization in parent Pi sessions unless the user opts out. Other delegation requires explicit authorization.
 
 - Before choosing an approach for qualifying work, run two fresh `proposer` children in parallel. Supply the same requirement, repository baseline and constraints to both. Ask one for the smallest viable design and the other for a materially different approach or evidence that none is warranted. Compare both completed proposals against a real caller or distinguishing check before proceeding; agreement is valid.
 - Before committing or reporting a qualifying patch complete, give one fresh `panel-reviewer` the requirement, complete relevant diff (including new files), and check results. Verify findings in the parent. After correcting a confirmed defect, request at most one follow-up review; report unresolved findings.
