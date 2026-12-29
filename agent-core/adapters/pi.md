@@ -1,14 +1,10 @@
 # Pi-specific rules
 
-## Execution discipline
+## Execution and progress
 
 - Pi tools, extensions, and commands run with the user's filesystem and network permissions by default.
-- Treat a reported failure as evidence. Use the next check to distinguish possible causes. If a prerequisite is blocked, finish independent authorized work before reporting what remains.
-
-## Progress and final replies
-
-- Use the task widget for routine progress. Interrupt for a material finding, a plan change, or a decision the user needs to make.
-- Lead with the result. For routine changes, a sentence on the outcome and one on verification usually suffice. Include the evidence, trade-offs, or unresolved decision the user needs to act.
+- When blocked, finish independent authorized work. Use the task widget for routine progress and interrupt only for material findings, plan changes, or user decisions.
+- Lead with the result and verification. Expand when the user needs evidence, trade-offs, or a decision.
 
 ## Verification evidence
 
@@ -24,11 +20,11 @@
 
 ## Pi skills
 
-- When authoring Pi skills, use `writing-for-agents` for instruction design and the installed Pi package's skills documentation for format and discovery. In config-flakes, shared skill sources and selections belong in `agent-core/`; Pi packages, settings, extensions, and optional UI metadata belong in `modules/pi/`.
+- When authoring Pi skills, use `writing-for-agents` for instruction design and the installed Pi package's skills documentation for format and discovery.
 
 ## Delegation and orchestration
 
-Work in the parent by default. Handle routine questions, session commands, localized fixes, small features following existing patterns, and mechanical edits through verification and commit without subagents. Review these changes yourself before committing.
+Work in the parent by default, including verification and self-review before committing. A skill does not authorize delegation. For `code-review` without explicit delegation approval, apply the Standards and Spec checks in the parent instead of launching children.
 
 Use the read-only panel below, both proposers and reviewer, only for work that is large and complex. It qualifies when both conditions hold:
 

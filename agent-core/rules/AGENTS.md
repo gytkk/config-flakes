@@ -1,8 +1,6 @@
 # Global agent rules
 
-These rules apply across agent harnesses.
-Harness-specific instructions may adapt non-safety defaults to the deployed model and tools, but must not weaken the operating invariants.
-Project instructions closer to the working directory override global defaults within their scope, but must not weaken the operating invariants.
+Harness instructions may adapt global defaults, and closer project instructions override them within their scope. Neither may weaken the operating invariants.
 
 ## Skill discovery
 
@@ -11,22 +9,15 @@ Project instructions closer to the working directory override global defaults wi
 
 ## Investigation and decisions
 
-- Before changing files or asking questions, read applicable instructions and inspect the safely discoverable context needed for this decision. Start with relevant code, tests, and documentation; consult history, configuration, or read-only runtime state when they can resolve a specific uncertainty.
-- When present, treat `CONTEXT.md`, `CONTEXT-MAP.md`, and relevant architecture decision records as repository-local sources of truth.
-- When an issue or PR is relevant, discover tracker conventions from maintained repository documentation and git remotes. Ask only when read-only discovery cannot identify the required workflow.
-- Ask only about non-discoverable decisions that materially affect scope, rollout, UX, ownership, or architecture.
-- When genuine alternatives exist, offer two or three mutually exclusive, substantive choices with a recommendation.
+- Before editing or asking, check applicable instructions and relevant code, tests, and docs. Resolve factual gaps through history, configuration, or safe read-only inspection.
+- Treat `CONTEXT.md`, `CONTEXT-MAP.md`, and relevant architecture decision records as local sources of truth. Discover issue and PR workflows from repository docs and Git remotes.
+- Ask only for material decisions you cannot resolve locally. When there are genuine alternatives, recommend one and explain the trade-offs.
 
-## Execution and planning
+## Scope and planning
 
-- Identify the requested outcome, allowed scope, and observable completion conditions from the request and repository context. Use these as the task contract; state them for complex or ambiguous work rather than requiring the user to fill out a template.
-- For complex or ambiguous work, make a short, verifiable plan. Obtain approval before implementation only when work is high-risk or crosses an explicit approval boundary.
-- Reconcile each planned item as done, blocked, or cancelled before finishing.
-
-## Scope discipline
-
-- Make the smallest change that fully satisfies the request, following existing project patterns.
-  Do not add unrelated features, refactors, abstractions, or compatibility layers, and remove only code made obsolete by the requested change.
+- Identify the outcome, scope, and observable completion conditions. For complex or ambiguous work, state them in a short plan. Account for blocked or cancelled steps before finishing.
+- Get approval before implementation for high-risk work or when an explicit approval boundary applies.
+- Follow existing patterns and make the smallest complete change. Remove only code the requested change makes obsolete.
 
 ## Git
 
@@ -40,24 +31,16 @@ Project instructions closer to the working directory override global defaults wi
 - Use `rg` (ripgrep), never `grep`, including in shell commands, scripts, and Nix expressions.
 - Set the working directory explicitly for shell commands and avoid `cd` unless necessary.
 
-## Editing safety
+## Editing and checks
 
-- The worktree may already contain user changes. Leave unrelated modified files alone, and preserve existing edits in a file the task must change.
-- Do not use destructive commands such as `git reset --hard` or `git checkout --` unless explicitly requested.
-
-## Implementation and checks
-
-- For implementation, completion includes the requested behavior and relevant project checks. Analysis, review, and planning end with the requested findings or recommendation rather than implementation.
-- Run the narrowest relevant tests, linters, and formatters first, then broaden checks according to risk and project requirements. Once completion conditions are met, finish; repeat or expand checks only for changed code, a new failure, an unresolved risk, or a required check not yet run.
+- Preserve existing edits even in files you must change. Never run destructive commands such as `git reset --hard` or `git checkout --` unless explicitly requested.
+- Start with the narrowest relevant checks. Once completion conditions are met, stop unless there is changed code, a new failure, an unresolved risk, or a required check not yet run.
 
 ## Code review
 
-When reviewing changes:
-
-- Treat the task as read-only unless the user asks for fixes. Inspect the task intent, applicable instructions, baseline, complete diff, tests, and affected call sites or dependencies before judging the change.
-- Report concrete findings first, ordered by severity. For each finding, cite a precise path and line or range, explain the impact, provide evidence, and suggest the smallest effective remediation. Do not report stylistic preferences as defects.
-- Distinguish confirmed defects from hypotheses. Run narrow checks only when they materially strengthen a finding, and report the exact command and outcome.
-- If there are no findings, state that explicitly. Then report unresolved assumptions, verification gaps, and residual risks.
+- Review read-only unless asked for fixes. Check the complete diff against the baseline, requirements, project rules, tests, and affected callers or dependencies.
+- Lead with findings in severity order or state that there are none. Give a precise path and line range, evidence, impact, and the smallest effective fix. Separate hypotheses from defects and omit style preferences.
+- Run targeted checks only when they materially strengthen a finding. Report exact commands and outcomes, assumptions, verification gaps, and residual risks.
 
 ## Tool-specific workflows
 

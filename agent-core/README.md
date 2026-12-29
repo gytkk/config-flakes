@@ -177,6 +177,8 @@ Pi는 operating invariant를 `APPEND_SYSTEM.md`로 분리한다. `AGENTS.md`에�
 
 [Pi adapter의 검증 지침](adapters/pi.md#verification-evidence)에 따라 Pi는 주요 구현 변경에서 기존 검사를 통과해도 사용자 요구를 충족하지 못할 수 있는 사례를 골라 직접 확인한다. 작업은 기본적으로 부모 세션에서 검증과 커밋까지 처리한다. 여러 구성 요소의 동작을 크게 바꾸는 대규모 작업이면서 [adapter의 복잡도 조건](adapters/pi.md#delegation-and-orchestration)도 충족하는 경우에만 읽기 전용 proposer 둘의 제안을 비교하고, 구현을 마치면 별도의 읽기 전용 panel-reviewer에게 변경 사항을 검토하도록 한다. 사용자가 원하지 않으면 이 절차를 생략한다.
 
+`code-review`를 호출해도 하위 에이전트 실행 권한이 생기지 않는다. 사용자가 위임을 명시적으로 승인하지 않으면 부모 세션에서 프로젝트 규칙(Standards)과 요구 사항(Spec)을 각각 검토한다.
+
 ### Antigravity
 
 ```text
