@@ -24,7 +24,7 @@
 
 ## Delegation and orchestration
 
-Work in the parent by default, including verification and self-review before committing. A skill does not authorize delegation. For `code-review` without explicit delegation approval, apply the Standards and Spec checks in the parent instead of launching children.
+Work in the parent by default, including verification and self-review before committing. Loading a skill does not authorize delegation.
 
 Use the read-only panel below, both proposers and reviewer, only for work that is large and complex. It qualifies when both conditions hold:
 

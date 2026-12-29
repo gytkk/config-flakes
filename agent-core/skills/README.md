@@ -29,7 +29,7 @@ The all-host migration gate preserves legacy-rendered skill files until approved
 The [pstack skills](https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack/skills) informed these local workflows for the shared pool and Claude:
 
 - Invoke [sharpen](current/sharpen/SKILL.md) to rewrite a task around primary evidence and a check that can distinguish success from failure. It does not start the task.
-- [Code review](current/code-review/SKILL.md) includes the blast-radius check when a change crosses a component boundary. Reviewers check the assumption an unchanged consumer relies on, even without a written spec. The old [review snapshot](code-review/SKILL.md) remains for legacy rendering.
+- [Code review](current/code-review/SKILL.md) matches the comparison to the requested revisions or local changes. It checks standards and requirements independently, then ranks confirmed defects together by severity. Delegation follows runtime policy. Reviewers check the assumption an unchanged consumer relies on, even without a written spec. The old [review snapshot](./code-review/SKILL.md) remains for legacy rendering.
 - Invoke [reflect](current/reflect/SKILL.md) after a session correction to propose an edit to an existing skill. It waits for approval and may recommend a test or no change instead.
 
 ## Local adaptations

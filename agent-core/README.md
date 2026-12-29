@@ -6,6 +6,12 @@
 
 Runtime module은 생성 지침과 extension을 설치한다. [Agent skills module](../modules/agent-skills/README.md)은 Home Manager switch마다 활성 agent 전체의 skill을 설치하거나 갱신한다. [설치 연결 명령](../scripts/install-agent-skills.py)은 manifest의 선택 목록을 pinned CLI에 전달하고 설치 경로별 소유권, 충돌, 백업과 복구를 관리한다. Nix build와 evaluation은 외부 skill을 다운로드하지 않으며, activation에는 network 접근이 필요하다.
 
+## 지침을 유지하는 기준
+
+- 공통 규칙에는 모델이 추론할 수 없는 사용자 선호, 승인 조건, 검증 기준을 둔다. 특정 도구의 권한과 실행 방식은 runtime adapter에 두고, 특정 작업에서만 필요한 절차는 skill을 불러올 때 제공한다.
+- Skill 설명에는 호출할 상황과 혼동하기 쉬운 예외를 적는다. 본문에서는 필요한 판단과 완료 조건을 명시하고, 실행 순서나 작업자 수는 결과에 영향을 줄 때만 고정한다.
+- 모델을 바꿀 때는 기존 지침을 제거하면 어떤 실패가 생길 수 있는지 먼저 정한다. 같은 입력으로 변경 전후의 결과를 비교하고, [호출 여부와 실행 결과](skills/writing-for-agents/BEHAVIOR-VALIDATION.md)를 구분한다. 문서 길이와 렌더링 검사만으로 모델의 행동을 판단하지 않는다.
+
 ## 구조
 
 ```text
