@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate a question through primary sources for topic research, documentation or API facts, and evidence-backed recommendations. Not routine local code inspection; independent multi-investigation coordination belongs to parallel-research-merge.
+description: Investigates factual questions, API behavior, and recommendations using primary sources. Excludes routine local code inspection. Independent parallel investigations use parallel-research-merge.
 ---
 
 # Research

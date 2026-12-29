@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Design module interfaces and seams from concrete callers and dependencies. Use to find deepening opportunities, compare interface designs, or improve structural testability and code navigation. Also supplies shared deep-module vocabulary to other skills. Routine fixes and mechanical refactors do not need this workflow unless the module's shape is in question.
+description: Evaluates module boundaries, interfaces, and dependency seams using real callers. Covers deep-module vocabulary, design alternatives, and structural testability, not routine fixes or mechanical refactors.
 ---
 
 # Codebase design

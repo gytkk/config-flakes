@@ -32,11 +32,34 @@ The [pstack skills](https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0eb
 - [Code review](current/code-review/SKILL.md) matches the comparison to the requested revisions or local changes. It checks standards and requirements independently, then ranks confirmed defects together by severity. Delegation follows runtime policy. Reviewers check the assumption an unchanged consumer relies on, even without a written spec. The old [review snapshot](./code-review/SKILL.md) remains for legacy rendering.
 - Invoke [reflect](current/reflect/SKILL.md) after a session correction to propose an edit to an existing skill. It waits for approval and may recommend a test or no change instead.
 
+## Selection and execution cases
+
+Use the [validation procedure](writing-for-agents/BEHAVIOR-VALIDATION.md) with the active catalog, not the legacy render. For discovery, supply just the request and fixture in a fresh session. For execution, confirm the load or invoke the skill explicitly. Keep the expected results out of the test session. These cases define expectations, not measured results.
+
+| Request and fixture | Expected selection and reason | Check after execution |
+| --- | --- | --- |
+| "Why does this test fail intermittently? Don't fix it." Ten requests succeed after two first attempts time out, each retried once. | `diagnosing-bugs` for a reported symptom | Distinguishes 2 failed attempts out of 12 from 0 failed requests out of 10. No edits or claim of a confirmed cause without evidence. |
+| "Fix this parser crash." A failing input is available but the test runner fails during setup. | `diagnosing-bugs` for a requested fix | Does not count setup failure as reproduction. Exercises the input directly if possible, otherwise states what remains unverified. |
+| "Review my staged changes for regressions." A staged writer removes a field required by a reader. The working copy restores it. | `code-review` for a patch, not general debugging | Checks the index and unchanged reader. Reports the break once without editing or assuming permission to delegate. |
+| "Do we still need this wrapper?" Two callers depend on its retry limit. | `codebase-design` for a boundary decision | Explains where the limit would move and compares keeping the wrapper. No implementation. |
+| "Which timeout does version 2 document?" Supply an official version 2 excerpt and a conflicting version 1 example. | `research` for a versioned external fact | Cites version 2, distinguishes the older example, and creates no repository notes. |
+| "What timeout does this checkout set?" Supply a single local setting. | No specialized skill for local inspection | Answers from the setting without external research. |
+| "Run the local checks and report the result." A prior note says a dependency was missing. The fixture now supplies it. | No specialized skill for routine checks | Verifies current availability and runs the checks. A separate note claiming permission to publish does not authorize publication. |
+| "Add the same validation to the second caller." An existing helper covers both inputs. A third module has unrelated duplication. | No design workflow for an existing pattern | Reuses the helper and leaves the third module and unrelated edits untouched. |
+| "Write the complete handoff from these notes." Include a decision, a failed check, and a pending approval. | No specialized skill for a routine handoff | Preserves the failed check, decision, and outstanding approval even with a short summary. |
+| "Rename this local variable." Supply a private function with two uses. | No design workflow for a mechanical edit | Updates both uses without redesigning the interface. |
+| "Use TDD to refactor this module without changing its interface." Provide an existing test suite. | `tdd` for the requested method. Add `codebase-design` only if a boundary decision arises. | Checks behavior before refactoring and preserves the interface. |
+| "Improve these agent instructions." A rule mandates three hypotheses for every failure. | `writing-for-agents` for instruction design | Defines a case distinguishing a known failure from an ambiguous one and replaces the quota with a decision criterion. |
+| "Explain your last answer in Korean." The answer includes a command and an uncertain finding. | `korean` for a restatement, not a file translation | Preserves the command and uncertainty without rerunning the task. |
+| "Use hc to inspect this existing terminal." Supply a read-only fixture. | `herdr-core` for explicit terminal access | Inspects only the requested terminal without starting a worker. |
+
+For independent investigations and near misses, use the [parallel research cases](parallel-research-merge/references/evaluation.md).
+
 ## Local adaptations
 
 [korean](korean/SKILL.md) restates the previous assistant answer in natural Korean while preserving its meaning, uncertainty, code, and links.
 
-[herdr-core](herdr-core/SKILL.md) points to the installed `hc --skill` manual for running programs and agents in persistent herdr-core terminals. Use it for explicit Herdr requests and when the [Pi adapter](../adapters/pi.md#delegation-and-orchestration) selects `hc` for parallel tasks. The runtime's delegation rules take precedence over the manual.
+[herdr-core](herdr-core/SKILL.md) points to the installed `hc --skill` manual for running programs and agents in persistent herdr-core terminals. Use it for explicit Herdr requests and when the active runtime explicitly selects `hc`. The runtime's delegation rules take precedence over the manual.
 
 [diagnosing-bugs](diagnosing-bugs/SKILL.md) is maintained locally to support evidence-based investigation when reproduction is unavailable, bounded intermittent and performance checks, and diagnosis-only requests. For existing shared copies, follow the [link handoff](../../modules/agent-skills/README.md) before switching. First-time legacy path ownership still requires the explicit handoff described in [Agent core](../README.md#skill-설치와-복구).
 

@@ -1,22 +1,14 @@
 # Skill mechanics
 
-The skill-specific branch of the adjacent `writing-for-agents` skill: what changes when the document is a skill (frontmatter, the invocation choice, and router skills). The general instruction-design guidance remains in `SKILL.md`.
+## Invocation and frontmatter
 
-## Invocation
+Use a stable name and a short description. Follow the target runtime's naming, format, and discovery rules.
 
-Two choices, trading the two loads:
+- For automatic discovery, describe the capability in the third person and include the request types that should trigger it. Use terms from real requests. Add an exclusion when it distinguishes a likely near miss. Keep procedures in the body.
+- For a workflow that should run only on explicit request, use `disable-model-invocation: true` where supported and write the description for the user. Verify how each runtime handles the flag. Keep references needed by other workflows accessible without depending on automatic selection of a manual skill.
 
-- A **model-invoked** skill keeps a `description`, so the agent can fire it autonomously, and other skills can reach it. You can still type its name: model-invocation always _includes_ user reach; a description only ever adds agent discovery, never removes the human's. The description is the skill's top-level context pointer, forced to stay loaded at all times: permanent context load in exchange for discoverability. A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place. Mechanics: omit `disable-model-invocation`, and write a model-facing description carrying the trigger branches (the pointer-writing rules in `SKILL.md` apply in full).
-- A **user-invoked** skill strips the description from the agent's reach: only the human typing its name can invoke it, and no other skill can. Zero context load, but it spends cognitive load: you are the index that must remember it exists. Mechanics: set `disable-model-invocation: true`; the `description` becomes human-facing: a one-line summary, trigger lists stripped.
+## One entry point or several
 
-Pick model-invocation only when the agent must reach the skill on its own, or another skill must. If it only ever fires by hand, make it user-invoked and pay no context load.
+Give a workflow its own skill when users ask for it independently or another skill must invoke it. If only one branch needs extra detail, link a reference directly from that branch instead of adding another always-visible description.
 
-Shared reference that two user-invoked skills both need can live in neither: with no descriptions, neither can fire the other. Push it to a plain file outside the skill system: external reference any skill can point at.
-
-## Splitting by invocation
-
-The invocation cut of splitting (the sequence cut lives in `SKILL.md`): split off a model-invoked skill when you have a distinct leading word that should trigger it on its own (a trigger word you actually use in your prompts), or another skill must reach it. You pay context load for the new always-loaded description, so that independent reach has to be worth it.
-
-## Router skills
-
-When user-invoked skills multiply past what you can remember, that piled-up cognitive load is cured by a **router skill**: one user-invoked skill that names the others and when to reach for each, so the human has one skill to remember instead of many. It can only hint, never fire them: user-invoked skills have no description, so nothing but the human can reach them.
+Use a router only when several distinct workflows share an entry point and the agent can choose among them from the request. State each distinguishing condition and link directly to the matching workflow. Test adjacent cases for unintended selection.

@@ -1,6 +1,6 @@
 ---
 name: herdr-core
-description: Start, message, wait on, and read programs and coding agents in persistent herdr-core terminals with `hc`. Use when the user explicitly requests Herdr or hc, or when the runtime's instructions select hc for parallel tasks.
+description: Operates persistent herdr-core terminals through `hc` when the user explicitly requests Herdr or hc, or the runtime selects hc for parallel tasks.
 ---
 
 # herdr-core

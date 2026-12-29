@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a PR, branch, commit range, or local changes for defects, project standards, and requirement gaps. Use for staged or unstaged work and requests like "review since X", not general design advice.
+description: Reviews PRs, branches, commit ranges, and local changes for defects, project standards, and requirement gaps. Covers staged or unstaged work and requests like "review since X", not general design advice.
 ---
 
 # Code review
@@ -29,4 +29,4 @@ When a contract crosses components, trace it to an unchanged consumer even witho
 
 ## Report findings
 
-Rank confirmed findings by severity across both questions. Report each defect once, with the triggering input, location, impact, evidence, and smallest effective correction. Identify the affected rule or requirement where applicable. State which checks were inconclusive or out of scope. If there are no findings, say so without treating missing evidence as a pass.
+Apply the shared review reporting rules across both questions. Report each defect once, identifying the triggering input and the affected rule or requirement where applicable. Keep unverified consumer assumptions separate from confirmed defects.

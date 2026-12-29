@@ -2,6 +2,12 @@
 
 Read this reference when creating a skill, changing its description or scope, or changing instructions that existing examples or evaluations rely on. Text and frontmatter validation establish structural correctness; they do not establish that a runtime discovers the skill or that the agent follows it.
 
+## Establish the baseline before editing
+
+Choose representative inputs and define what would count as success, a failure, or an inconclusive run. Include a case where the new rule should make no difference. For a new skill, compare against the same task without it. For a revision, compare against the previous instructions. Keep permissions, tools, fixtures, and model settings fixed within each pair. Never remove required safeguards for a comparison.
+
+When authorized, use fresh sessions for each variant and repeat on each intended model and runtime. Record the revision, model, effort, request, loaded skills, observed outcome, and verification evidence. Compare correctness and scope first, then unnecessary questions, delegation, tool calls, time, or cost where available. If a baseline cannot run, record the expected difference as a hypothesis, not a measured improvement.
+
 ## Discovery cases
 
 Start with a small case set covering these branches, then expand only where failures or ambiguity justify it:
@@ -27,7 +33,7 @@ When runtime testing is unavailable, review the case set against the description
 
 ## Behavior and change impact
 
-For a substantive workflow change, give an independent evaluator the instruction, a realistic request, and the minimum raw artifacts needed to perform it. Keep expected answers and author conclusions out of the evaluator's input. Explicit invocation is appropriate here because this pass tests behavior after loading. Compare the actual result and artifacts with the task's acceptance criteria, not headings or wording.
+For a substantive workflow change, when independent evaluation is authorized, give the evaluator the instruction, a realistic request, and the minimum raw artifacts needed to perform it. Keep expected answers and author conclusions out of the evaluator's input. Explicit invocation is appropriate here because this pass tests behavior after loading. Compare the actual result and artifacts with the task's acceptance criteria, not headings or wording.
 
 Review relevant existing examples and evaluations against the changed rule, including maintained cases outside the current diff. Classify any discrepancy:
 

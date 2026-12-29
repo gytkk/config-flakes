@@ -1,6 +1,6 @@
 ---
 name: parallel-research-merge
-description: Reconcile independent investigations that can change a design, diagnosis, or recommendation while the main agent has useful concurrent work. Use for explicit parallel research requests; not routine implementation delegation, single-source research, or dependent lookups.
+description: Reconciles independent investigations that can change a design, diagnosis, or recommendation while the parent has useful concurrent work. Covers explicit parallel research requests, not routine edits, single-source research, or dependent lookups.
 ---
 
 # Parallel research merge

@@ -1,6 +1,6 @@
 ---
 name: korean
-description: Restate the previous assistant answer in natural Korean when the user invokes /korean or asks to have that answer explained in Korean. Not for translating repository files or setting a persistent language preference.
+description: Restates the previous assistant answer in natural Korean for /korean or requests to explain that answer in Korean. Excludes file translation and persistent language preferences.
 ---
 
 # 자연스러운 한국어로 정리

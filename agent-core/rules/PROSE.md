@@ -6,6 +6,7 @@ Apply these rules to documentation, comments, reports, prompts, commit messages,
 
 - Lead with the main point. Preserve the author's voice, meaning, uncertainty, identifiers, official names, and quotations. Add specifics only when supported by evidence.
 - Give enough context to identify who does what, under which conditions, and with what result. Use consistent terms and define unfamiliar abbreviations.
+- Keep each point concise. When a report or handoff is the reader's complete record, include every material finding, decision, qualification, and open issue even if the summary is short.
 - Cut filler, promotional language, repeated conclusions, and rhetorical contrasts. Use lists for parallel items.
 
 ## Technical writing
