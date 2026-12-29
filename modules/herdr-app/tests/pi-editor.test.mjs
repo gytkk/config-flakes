@@ -8,12 +8,13 @@ const manifest = JSON.parse(await readFile(new URL("../files/mods/pi-editor/mod.
 test("resolve on the clicked Pi host, then split that pane with literal Neovim arguments", async () => {
   const calls = [];
   const path = "/project/it's a file; $name.nix";
+  let resolved = { path, line: 7 };
   let terminal = { address: "sepia/t4", report: { app: "pi" } };
   const api = {
     terminals: () => [terminal],
     exec: async (...args) => {
       calls.push(args);
-      return args[1][0] === "missing" ? { code: 2 } : { code: 0, stdout: JSON.stringify({ path, line: 7 }) };
+      return args[1][0] === "missing" ? { code: 2 } : { code: 0, stdout: JSON.stringify(resolved) };
     },
     run: (...args) => calls.push(args),
   };
@@ -52,5 +53,19 @@ test("resolve on the clicked Pi host, then split that pane with literal Neovim a
     terminal = { address: terminal.address, program: { key: "shell" } };
     assert.equal(await mod.namespace.handleLink({ source, link: { kind: "file", raw: "./doc.md" } }), "pass");
     assert.equal(calls.length, 2);
+  }
+
+  terminal = { address: "sepia/t4", report: { app: "pi" } };
+  for (const [target, machine, view] of [
+    [{ path: "/project/a b.MD", line: 1 }, "sepia", { mod: "markdown-view", props: { file: "/project/a b.MD", machine: "sepia" } }],
+    [{ path: "/project/a.md", line: 1 }, "", { mod: "markdown-view", props: { file: "/project/a.md", machine: null } }],
+    [{ path: "/project/a.md", line: 7 }, "sepia", { argv: ["nvim", "+7", "--", "/project/a.md"] }],
+    [{ path: "/project/a.nix", line: 1 }, "sepia", { argv: ["nvim", "+1", "--", "/project/a.nix"] }],
+  ]) {
+    calls.length = 0;
+    resolved = target;
+    const source = { cwd: "/project", machine, terminal: "sepia/t4", pane: "p1" };
+    assert.equal(await mod.namespace.handleLink({ source, link: { kind: "file", raw: "./x" } }), "handled");
+    assert.deepEqual(calls[1], ["pane.split", { pane: "p1", direction: "right", ...view }]);
   }
 });

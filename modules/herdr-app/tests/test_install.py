@@ -43,7 +43,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(json.loads(settings.read_text()), original_settings)
             self.assertFalse((home / "settings.json.home-manager.bak").exists())
             self.assertEqual({path.name for path in (home / "mods").iterdir()},
-                             {"tui-prefix", "tui-sidebar", "pi-editor"})
+                             {"tui-prefix", "tui-sidebar", "pi-editor", "markdown-view"})
             backup = home / "keys.json.home-manager.bak"
             self.assertEqual(json.loads(backup.read_text()), original)
             changed = keys.stat().st_mtime_ns

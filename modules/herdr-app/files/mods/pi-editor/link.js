@@ -11,6 +11,10 @@ export async function handleLink({ link, source }) {
   if (typeof path !== "string" || !path.startsWith("/") || !Number.isSafeInteger(line) || line < 1) {
     throw new Error("Invalid file location from the terminal host");
   }
-  run("pane.split", { pane: source.pane, direction: "right", argv: ["nvim", `+${line}`, "--", path] });
+  // The Markdown renderer cannot scroll to a line, so line and heading links stay in Neovim.
+  const view = line === 1 && /\.(md|markdown)$/i.test(path)
+    ? { mod: "markdown-view", props: { file: path, machine: source.machine || null } }
+    : { argv: ["nvim", `+${line}`, "--", path] };
+  run("pane.split", { pane: source.pane, direction: "right", ...view });
   return "handled";
 }

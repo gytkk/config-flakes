@@ -98,6 +98,8 @@ node --experimental-vm-modules --test modules/herdr-app/tests/*.test.mjs
 uv run --no-project python -B -m unittest discover -s modules/herdr-app/tests -p 'test_*.py'
 herdr-app check modules/herdr-app/files/mods/tui-prefix
 herdr-app check modules/herdr-app/files/mods/tui-sidebar
+herdr-app check modules/herdr-app/files/mods/pi-editor
+herdr-app check modules/herdr-app/files/mods/markdown-view
 ```
 
 In the managed `tui` Agents list, a blinking red-orange dot means Pi is waiting for an answer. Answering or cancelling a structured question restores the normal status indicator. Other blocked states keep the "Needs you" badge. Apply Home Manager and restart Pi to pick up structured-question reporting.
@@ -110,9 +112,11 @@ Herdr owns read tracking: viewing an agent clears its `done` state; the circle r
 
 ### File links in Claude Code and Pi
 
-In Herdr App 0.1.17 or later, Cmd-click a file link in Claude Code or Pi on macOS (Ctrl-click on WSL or native Linux) to open Neovim in a new pane to the right of the clicked pane, in the same tab and on the same machine. Any existing regular file under the clicked terminal's working directory is eligible, regardless of extension. Herdr must recognize the text as a link: use a relative path starting with `./` or an explicit file hyperlink for bare filenames. A line suffix such as `:42` or `#L42` selects a line, and a range such as `:5-12` opens at its first line. Markdown links also support heading fragments. If Herdr includes a Korean particle in a plain file link such as `./README.md를`, the resolver tries the original target first, then retries without one recognized particle. A file literally named `README.md를` takes precedence. Web links retain their normal handling.
+In Herdr App 0.1.17 or later, Cmd-click a file link in Claude Code or Pi on macOS (Ctrl-click on WSL or native Linux) to open Neovim in a new pane to the right of the clicked pane, in the same tab and on the same machine. Any existing regular file under the clicked terminal's working directory is eligible, regardless of extension. Markdown files (`.md` and `.markdown`) open rendered instead, as described below. Herdr must recognize the text as a link: use a relative path starting with `./` or an explicit file hyperlink for bare filenames. A line suffix such as `:42` or `#L42` selects a line, and a range such as `:5-12` opens at its first line. Markdown links also support heading fragments. If Herdr includes a Korean particle in a plain file link such as `./README.md를`, the resolver tries the original target first, then retries without one recognized particle. A file literally named `README.md를` takes precedence. Web links retain their normal handling.
 
 On the terminal host, enable the Claude or Pi module and make sure `nvim` is on the Herdr core's PATH. On Windows, use a WSL-backed space so the file and `nvim` are both in the distro. Select the managed `tui` layout, or enable the [pi-editor link handler](../herdr-app/files/mods/pi-editor/link.js) in another personal layout. To check both routing and file support, click `./flake.nix:7` with the platform modifier in a Claude Code or Pi reply from this checkout. Neovim should open at line 7 beside the original pane.
+
+A Markdown link that resolves to line 1, including one without a line or heading, opens in the read-only [markdown-view mod](../herdr-app/files/mods/markdown-view/main.js). Links to a later line or heading still open Neovim because the renderer cannot scroll to a position. "Open in nvim" in the viewer opens the source. Relative links in the document open in another pane. The viewer reads files up to 1 MiB, does not refresh when the file changes, and cannot display local images.
 
 ## Agent detection
 
