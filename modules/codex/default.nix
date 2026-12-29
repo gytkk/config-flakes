@@ -25,15 +25,15 @@ let
       builtins.readFile ./files/codex-launcher.sh
     )
   );
-  hookCommandNames = [
-    "agent-session-record"
-    "plannotator"
-    "codex-herdr-subagents"
+  hookCommands = [
+    ".local/bin/agent-session-record"
+    ".local/bin/plannotator"
+    ".local/bin/codex-herdr-subagents"
+    ".agents/skills/impeccable/scripts/impeccable"
   ];
-  codexHooksJson = builtins.replaceStrings (map (name: "~/.local/bin/${name}") hookCommandNames) (map
-    (name: "${config.home.homeDirectory}/.local/bin/${name}")
-    hookCommandNames
-  ) (builtins.readFile ./files/hooks.json);
+  codexHooksJson = builtins.replaceStrings (map (path: "~/${path}") hookCommands) (map (
+    path: "${config.home.homeDirectory}/${path}"
+  ) hookCommands) (builtins.readFile ./files/hooks.json);
   codexConfigPath = "${config.home.homeDirectory}/.codex/config.toml";
   coreutils = pkgs.coreutils;
   systemCodexConfigActivation = lib.optionalString (!hasSystemCodexConfig) (

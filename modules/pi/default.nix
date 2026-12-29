@@ -101,6 +101,7 @@ let
     "session-artifacts" = mkSymlink "files/extensions/session-artifacts";
     "agent-hub" = mkSymlink "files/extensions/agent-hub";
     "compact-fleet" = mkSymlink "files/extensions/compact-fleet";
+    "impeccable-design-hook" = mkSymlink "files/extensions/impeccable-design-hook";
     "terminal-title-reset.ts" = mkSymlink "files/extensions/terminal-title-reset.ts";
   }
   //

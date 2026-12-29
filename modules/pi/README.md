@@ -241,6 +241,10 @@ The Pi adapter adopts selected execution practices from OMP: evidence-driven fai
 
 ## Local extensions
 
+### Impeccable design hook
+
+`modules/pi/files/extensions/impeccable-design-hook/` runs Impeccable's design checks on UI files that Pi edits, in every project. It is a copy of the upstream Pi extension that uses the shared skill in `~/.agents/skills/impeccable`. The upstream installer would add a second skill copy under `~/.pi/agent/skills`, which must stay empty for the shared installer. The skill follows the upstream default branch but this copy does not, so compare it with upstream when the checks stop appearing. To disable the checks in one project, run `~/.agents/skills/impeccable/scripts/impeccable hooks off` there.
+
 ### Compact Fleet
 
 While native children run, Fleet shows up to four rows above the editor. Each row shows the role, a session title when space permits, the current or most recent tool, and elapsed time. Only file tools can show a basename. Fleet numbers duplicate roles and prioritizes attention and failures when rows overflow. A confirmed success summary disappears after three seconds. A missing child does not count as a success.

@@ -64,6 +64,25 @@ test("discovers Korean translation with the prompt UI on initial load and reload
   }
 }, 60_000);
 
+test("the design hook reports through the shared skill's launcher", async () => {
+  const { root, agent, cwd } = await fixture();
+  const extension = join(moduleRoot, "files/extensions/impeccable-design-hook");
+  await symlink(extension, join(agent, "extensions/impeccable-design-hook"));
+  expect(load(agent, cwd)).toHaveLength(1);
+  const scripts = join(root, ".agents/skills/impeccable/scripts");
+  await mkdir(scripts, { recursive: true });
+  await writeFile(join(scripts, "impeccable"), `#!/bin/sh\necho '{"hookSpecificOutput":{"additionalContext":"finding"}}'\n`, { mode: 0o755 });
+  const result = spawnSync("node", ["--input-type=module", "-e", `
+    import { pathToFileURL } from "node:url";
+    const handlers = {};
+    (await import(pathToFileURL(process.argv[1]).href)).default({ on: (name, handler) => { handlers[name] = handler; } });
+    const ctx = { cwd: process.argv[2], sessionManager: { getSessionId: () => "s" } };
+    console.log(JSON.stringify(await handlers.tool_result({ toolName: "edit", toolCallId: "t", input: { path: "a.tsx" }, content: [] }, ctx)));
+  `, join(extension, "index.js"), cwd], { encoding: "utf8", timeout: 30_000, env: { ...process.env, HOME: root } });
+  expect(result.stderr).toBe("");
+  expect(JSON.parse(result.stdout)).toEqual({ content: [{ type: "text", text: "finding" }] });
+}, 60_000);
+
 const todoPackage = process.env.PI_RPIV_TODO_PACKAGE_DIR;
 const questionPackage = process.env.PI_RPIV_QUESTION_PACKAGE_DIR;
 test.skipIf(!questionPackage)("loads the pinned rpiv-mono questionnaire once without the umbrella package", async () => {
