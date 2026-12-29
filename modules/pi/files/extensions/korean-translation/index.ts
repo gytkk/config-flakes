@@ -5,18 +5,23 @@ import {
 import { Container, Markdown, Text } from "@earendil-works/pi-tui";
 import { failureMessage, needsTranslation, translate, TRANSLATION_MODEL, type Translation } from "./translate";
 
-import { outputTranslation } from "./output";
+import { outputTranslation, type Output } from "./output";
+import { commandText, digest, type DisplayEntry, ENTRY_TYPE, FAILURE_TYPE, history, original, PAIR_TYPE, preview } from "./display";
 
-const ENTRY_TYPE = "korean-translation";
+const MODE_TYPE = "korean-translation-display";
 const STATE_TYPE = "korean-translation-enabled";
 const INPUT_TIMEOUT_MS = 60_000;
 const OUTPUT_TIMEOUT_MS = 180_000;
-type DisplayEntry = { direction: "input" | "output"; text: string; sourceId?: string; usage?: Translation["usage"] };
 type InputResult = { translation: Translation } | { error: unknown };
 
 export default function koreanTranslation(pi: ExtensionAPI) {
   if (process.env.PI_SUBAGENT_CHILD === "1") return;
   let enabled = true;
+  let bilingual = false;
+  let skip = false;
+  let retrying = false;
+  let pendingInput: string | undefined;
+  let compact: ReturnType<typeof history>["compact"] = new Map();
   let lifetime = new AbortController();
 
   let output: ReturnType<typeof outputTranslation> | undefined;
@@ -25,52 +30,92 @@ export default function koreanTranslation(pi: ExtensionAPI) {
     output.cancel();
     output = undefined;
     ctx.ui.setWidget(ENTRY_TYPE, undefined);
+    ctx.ui.setStatus(ENTRY_TYPE, undefined);
   }
   function startOutput(ctx: ExtensionContext) {
-    return outputTranslation(ctx, lifetime.signal, OUTPUT_TIMEOUT_MS, text => {
-      ctx.ui.setWidget(ENTRY_TYPE, () => new Markdown(text, 1, 0, getMarkdownTheme()));
-    });
+    return outputTranslation(ctx, lifetime.signal, OUTPUT_TIMEOUT_MS, preview(ctx));
   }
 
+  function refresh(ctx: ExtensionContext) {
+    compact = history(ctx.sessionManager.buildContextEntries()).compact;
+  }
   function restore(ctx: ExtensionContext) {
+    lifetime.abort();
+    lifetime = new AbortController();
     clearOutput(ctx);
+    pendingInput = undefined;
+    skip = bilingual = false;
     enabled = true;
     for (const entry of ctx.sessionManager.getBranch()) {
-      if (entry.type === "custom" && entry.customType === STATE_TYPE && typeof entry.data === "boolean") {
-        enabled = entry.data;
-      }
+      if (entry.type !== "custom" || typeof entry.data !== "boolean") continue;
+      if (entry.customType === STATE_TYPE) enabled = entry.data;
+      if (entry.customType === MODE_TYPE) bilingual = entry.data;
     }
+    refresh(ctx);
   }
 
-  pi.on("session_start", (_event, ctx) => {
-    lifetime = new AbortController();
-    restore(ctx);
-  });
+  pi.on("session_start", (_event, ctx) => restore(ctx));
   pi.on("session_tree", (_event, ctx) => restore(ctx));
+  pi.on("session_compact", (_event, ctx) => refresh(ctx));
   pi.on("session_shutdown", (_event, ctx) => { lifetime.abort(); clearOutput(ctx); });
   pi.on("turn_start", (_event, ctx) => clearOutput(ctx));
 
+  pi.registerMarkdownTransformer((text, { messageType, messageId, isStreaming }) => {
+    if (!enabled || bilingual || isStreaming || !messageId) return text;
+    const source = compact.get(messageId);
+    if (!source || messageType !== source.role || text !== (messageType === "assistant" ? source.text.trim() : source.text)) return text;
+    return `↳ 영어 · /translate original ${messageId}`;
+  }, { messageTypes: ["assistant", "user"] });
+
+  async function retry(ctx: ExtensionContext) {
+    const { retry: target } = history(ctx.sessionManager.buildContextEntries());
+    if (!target) return ctx.ui.notify("다시 번역할 응답이 없습니다.", "info");
+    const session = lifetime.signal;
+    const leaf = ctx.sessionManager.getLeafId();
+    retrying = true;
+    try {
+      const translation = await ctx.ui.custom<Output | undefined>((tui, theme, _keys, done) => {
+        const loader = new BorderedLoader(tui, theme, "응답 다시 번역 중…");
+        const signal = AbortSignal.any([session, loader.signal]);
+        const current = outputTranslation(ctx, signal, OUTPUT_TIMEOUT_MS, () => {}, target.record.data);
+        current.finish(target.source.text).then(result => done(signal.aborted ? undefined : result), error => {
+          if (!signal.aborted) ctx.ui.notify(`${failureMessage(error)} /translate retry`, "warning");
+          done(undefined);
+        });
+        return loader;
+      });
+      if (!translation || session.aborted || !ctx.isIdle() || leaf !== ctx.sessionManager.getLeafId()) return;
+      pi.appendEntry<DisplayEntry>(ENTRY_TYPE, {
+        ...translation, direction: "output", sourceId: target.id, sourceHash: target.record.data.sourceHash, replaces: target.record.id,
+      });
+      refresh(ctx);
+    } finally {
+      retrying = false;
+    }
+  }
+
+  const usage = "/translate on|off|status|korean|bilingual|original [id]|retry|skip";
   pi.registerCommand("translate", {
-    description: "Korean/English translation: /translate [on|off|status]",
+    description: `Korean/English translation: ${usage}`,
     handler: async (args, ctx) => {
-      if (ctx.mode !== "tui") {
-        ctx.ui.notify("번역은 Pi 대화 화면에서만 사용할 수 있습니다.", "warning");
-        return;
+      if (ctx.mode !== "tui") return ctx.ui.notify("번역은 Pi 대화 화면에서만 사용할 수 있습니다.", "warning");
+      const [action, id, extra] = (args.trim() || "status").split(/\s+/);
+      if (action === "original" && !extra) return original(ctx, id);
+      if (id || !["status", "on", "off", "korean", "bilingual", "retry", "skip"].includes(action)) {
+        return ctx.ui.notify(`사용법: ${usage}`, "warning");
       }
-      const action = args.trim() || "status";
-      if (action !== "status" && action !== "on" && action !== "off") {
-        ctx.ui.notify("사용법: /translate on|off|status", "warning");
-        return;
-      }
-      if (action !== "status") {
-        if (!ctx.isIdle()) {
-          ctx.ui.notify("현재 응답이 끝난 뒤 번역 설정을 바꿔 주세요.", "warning");
-          return;
-        }
+      if (action !== "status" && (!ctx.isIdle() || retrying)) return ctx.ui.notify("현재 응답이 끝난 뒤 다시 시도해 주세요.", "warning");
+      if (action === "on" || action === "off") {
         pi.appendEntry(STATE_TYPE, action === "on");
         enabled = action === "on";
-      }
-      ctx.ui.notify(`한국어/영어 번역 ${enabled ? "켜짐" : "꺼짐"} (${TRANSLATION_MODEL})`, "info");
+        skip = false;
+      } else if (action === "korean" || action === "bilingual") {
+        pi.appendEntry(MODE_TYPE, action === "bilingual");
+        bilingual = action === "bilingual";
+      } else if (enabled && action === "retry") return retry(ctx);
+      else if (enabled && action === "skip") skip = true;
+      const mode = bilingual ? "한영 병기" : "한국어 우선";
+      ctx.ui.notify(`번역 ${enabled ? mode : "꺼짐"}${skip ? " · 다음 입력은 원문 전송" : ""}${action === "status" ? ` (${TRANSLATION_MODEL})` : ""}`, "info");
     },
   });
 
@@ -95,7 +140,9 @@ export default function koreanTranslation(pi: ExtensionAPI) {
   });
 
   pi.on("input", async (event, ctx) => {
+    pendingInput = undefined;
     if (!enabled || ctx.mode !== "tui" || event.source !== "interactive" || event.text.startsWith("!")) return;
+    if (skip && event.text.trim() && !commandText(event.text)) { skip = false; return; }
     if (!needsTranslation(event.text, "English")) return;
     const sessionSignal = lifetime.signal;
     const result = await ctx.ui.custom<InputResult>((tui, theme, _keys, done) => {
@@ -104,25 +151,39 @@ export default function koreanTranslation(pi: ExtensionAPI) {
       // Finish through the request's settlement path, including Escape cancellation.
       translate(event.text, "English", ctx, signal).then(
         translation => done({ translation }),
-        error => done({ error }),
+        error => done({ error: signal.aborted ? signal.reason : error }),
       );
       return loader;
     }).catch(error => ({ error }));
     if (sessionSignal.aborted) return { action: "handled" };
     if (!result || "error" in result) {
-      ctx.ui.notify(`입력 번역을 완료하지 못해 요청을 보내지 않았습니다. ${failureMessage(result && "error" in result ? result.error : undefined)}`, "warning");
+      const error = result?.error;
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        ctx.ui.notify(`입력을 보내지 않았습니다. ${failureMessage(error)}`, "warning");
+      }
       if (!ctx.ui.getEditorText()) ctx.ui.setEditorText(event.text);
       return { action: "handled" };
     }
     // Custom entries preserve the Korean original without adding it to model context.
     try {
-      pi.appendEntry<DisplayEntry>(ENTRY_TYPE, { direction: "input", text: event.text, usage: result.translation.usage });
+      const sourceHash = !event.streamingBehavior && ctx.isIdle() && !commandText(event.text) ? digest(result.translation.text) : undefined;
+      pi.appendEntry<DisplayEntry>(ENTRY_TYPE, { ...result.translation, direction: "input", text: event.text, sourceHash });
+      if (sourceHash) pendingInput = ctx.sessionManager.getLeafId() ?? undefined;
     } catch {
       ctx.ui.notify("입력 원문을 세션에 저장하지 못해 요청을 보내지 않았습니다.", "error");
       if (!ctx.ui.getEditorText()) ctx.ui.setEditorText(event.text);
       return { action: "handled" };
     }
     return { action: "transform", text: result.translation.text, images: event.images };
+  });
+
+  // The user entry has no ID at input time. Seal the pair only after observing its persisted child.
+  pi.on("message_start", (event, ctx) => {
+    if (!pendingInput || event.message.role !== "assistant") return;
+    const input = pendingInput;
+    pendingInput = undefined;
+    const leaf = ctx.sessionManager.getLeafEntry();
+    if (leaf?.type === "message" && leaf.message.role === "user" && leaf.parentId === input) pi.appendEntry(PAIR_TYPE, input);
   });
 
   pi.on("message_update", (event, ctx) => {
@@ -141,25 +202,28 @@ export default function koreanTranslation(pi: ExtensionAPI) {
     if (output && !output.matches(text)) clearOutput(ctx);
     const sessionSignal = lifetime.signal;
     const current = output ??= startOutput(ctx);
-    ctx.ui.setStatus(ENTRY_TYPE, "한국어로 번역 중...");
+    const status = setTimeout(() => {
+      if (output === current) ctx.ui.setStatus(ENTRY_TYPE, "번역 중…");
+    }, 800);
+    const source = { direction: "output" as const, sourceId: event.messageEntryId, sourceHash: digest(text) };
     try {
       const translation = await current.finish(text);
+      if (!translation || output !== current || sessionSignal.aborted || ctx.signal?.aborted) return;
       return {
         entries: [...event.entries, {
           type: "custom" as const,
           customType: ENTRY_TYPE,
-          data: { direction: "output", text: translation.text, sourceId: event.messageEntryId, usage: translation.usage } satisfies DisplayEntry,
+          data: { ...translation, ...source } satisfies DisplayEntry,
         }],
       };
     } catch (error) {
-      if (!sessionSignal.aborted) {
-        ctx.ui.notify(`응답 번역을 완료하지 못했습니다. 영어 원문은 그대로 유지됩니다. ${failureMessage(error)}`, "warning");
+      if (!sessionSignal.aborted && !ctx.signal?.aborted && output === current) {
+        ctx.ui.notify(`응답 번역 실패. ${failureMessage(error)} /translate retry`, "warning");
+        return { entries: [...event.entries, { type: "custom" as const, customType: FAILURE_TYPE, data: { ...source, text: "" } }] };
       }
     } finally {
-      if (output === current) {
-        clearOutput(ctx);
-        ctx.ui.setStatus(ENTRY_TYPE, undefined);
-      }
+      clearTimeout(status);
+      if (output === current) clearOutput(ctx);
     }
   });
 }

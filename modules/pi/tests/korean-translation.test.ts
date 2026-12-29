@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { initTheme, SessionManager } from "@earendil-works/pi-coding-agent";
+import { AssistantMessageComponent, initTheme, SessionManager, UserMessageComponent } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import koreanTranslation from "../files/extensions/korean-translation";
 import { failureMessage, MAX_TEXT_BYTES, needsTranslation, protectText, translate } from "../files/extensions/korean-translation/translate";
@@ -19,19 +19,23 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
   const handlers = new Map<string, Function>();
   let command: any;
   let renderer: any;
+  let transform: any;
   let editor = "";
+  let widget: Component | undefined;
   let loader: Component | undefined;
   let respond = async (_model: unknown, context: any, _options: any) => answer(
     context.systemPrompt.includes("into English")
-      ? context.messages[0].content.replaceAll("설명해 주세요", "Please explain")
-      : context.messages[0].content.replaceAll("The check passed.", "검사가 통과했습니다."),
+      ? context.messages.at(-1).content.replaceAll("설명해 주세요", "Please explain")
+      : context.messages.at(-1).content.replaceAll("The check passed.", "검사가 통과했습니다."),
   );
   const streamSimple = mock((model: unknown, context: unknown, options: unknown) => ({ result: () => respond(model, context, options) }));
   const ui = {
-    notify: mock(() => {}), setStatus: mock(() => {}), setWidget: mock((_id: string, _factory?: () => Component) => {}),
+    notify: mock(() => {}), setStatus: mock(() => {}), setWidget: mock((_id: string, factory?: Function) => {
+      widget = factory?.({ requestRender() {} });
+    }),
     getEditorText: () => editor, setEditorText: (text: string) => { editor = text; },
     custom: (factory: Function) => new Promise(resolve => {
-      loader = factory({ requestRender() {} }, theme, {}, (result: unknown) => { loader?.dispose?.(); loader = undefined; resolve(result); });
+      loader = factory({ requestRender() {}, terminal: { rows: 24 } }, theme, {}, (result: unknown) => { loader?.dispose?.(); loader = undefined; resolve(result); });
     }),
   };
   const ctx = {
@@ -45,20 +49,29 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
     appendEntry: append,
     getSettings: () => ({ outputPad: 1 }),
     registerCommand: (_name: string, value: unknown) => { command = value; },
+    registerMarkdownTransformer: (fn: Function) => { transform = fn; },
     registerEntryRenderer: (_name: string, value: unknown) => { renderer = value; },
   } as never);
   const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
   emit("session_start");
   cleanups.push(() => { emit("session_shutdown"); loader?.dispose?.(); });
   return {
-    ctx, ui, sm, streamSimple, append, emit, renderer, handlers,
+    ctx, ui, sm, streamSimple, append, emit, renderer, handlers, transform,
     command: (args: string) => command.handler(args, ctx),
     input: (text = "설명해 주세요", extra = {}) => emit("input", { source: "interactive", text, ...extra }),
     update: (text: string) => emit("message_update", { message: answer(text), assistantMessageEvent: { type: "text_delta", delta: text } }),
+    persist: async (message = answer()) => {
+      emit("message_start", { message });
+      const id = sm.appendMessage(message as never);
+      const result = await emit("turn_end", { message, outcome: "completed", messageEntryId: id, entries: [] });
+      for (const entry of result?.entries ?? []) sm.appendCustomEntry(entry.customType, entry.data);
+      return id;
+    },
     output: (message = answer(), extra = {}) => emit("turn_end", { message, outcome: "completed", messageEntryId: "assistant-id", entries: [], ...extra }),
     respond: (fn: typeof respond) => { respond = fn; },
     cancelInput: () => loader?.handleInput?.("\x1b"),
     loader: () => loader,
+    widget: () => widget,
   };
 }
 
@@ -201,7 +214,7 @@ describe("literal preservation", () => {
     const protectedText = protectText("`one` then `two`");
     const tokens = protectedText.text.match(/\{\{PI_KEEP_[^}]+\}\}/g)!;
     for (const changed of [tokens[0], `${tokens[0]} ${tokens[0]}`, `${tokens[0]} ${tokens[0]} ${tokens[1]}`, protectedText.text.replace("_0}}", "_42}}"), protectedText.text.replace("PI_KEEP_", "PI_KEEP_changed_")]) {
-      expect(() => protectedText.restore(changed)).toThrow("protected");
+      expect(() => protectedText.restore(changed)).toThrow("코드나 링크");
     }
   });
 
@@ -211,7 +224,7 @@ describe("literal preservation", () => {
     expect(protectedText.restore(`${command} Check ${two} before ${one}.`))
       .toBe("/skill:review Check `two` before `one`.");
     for (const changed of [`Check ${two} before ${one}. ${command}`, `${command}Check ${two} before ${one}.`]) {
-      expect(() => protectedText.restore(changed)).toThrow("protected");
+      expect(() => protectedText.restore(changed)).toThrow("코드나 링크");
     }
   });
 
@@ -223,6 +236,27 @@ describe("literal preservation", () => {
     const masked = protectText(source);
     expect(masked.prose).toBe("Don't change    if it's quoted.");
     expect(masked.restore(masked.text)).toBe(source);
+  });
+
+  test("keeps particles on bare ASCII URLs in prose and Hangul path segments in the URL", () => {
+    const source = "https://example.com/admin을 https://example.com에서 https://example.com/페이지 https://example.com/을";
+    const masked = protectText(source);
+    expect(masked.prose).toBe("을 에서  ");
+    expect(protectText("<https://example.com/v2가> [문서](https://example.com/v2가)").prose).toBe("<> [문서]()");
+    expect(masked.restore(masked.text.replace("을", "").replace("에서", "")))
+      .toBe("https://example.com/admin https://example.com https://example.com/페이지 https://example.com/을");
+  });
+
+  test("skips technical names and Korean sentences but detects English around them", async () => {
+    const h = harness();
+    for (const text of ["API", "Pi", "TypeScript", "API Pi TypeScript", "Pi에서 TypeScript API와 OpenAI 모델을 사용합니다."]) {
+      h.update(text + "\n\n");
+      expect(await h.output(answer(text + "\n\n"))).toBeUndefined();
+    }
+    expect(h.streamSimple).not.toHaveBeenCalled();
+    for (const text of ["Pi works.", "Use TypeScript.", "The API failed.", "한국어입니다. The check passed."]) {
+      expect(needsTranslation(text, "Korean")).toBe(true);
+    }
   });
 
   test("detects prose rather than code, paths, command prefixes, or links", () => {
@@ -287,7 +321,7 @@ describe("input, provider isolation, and output", () => {
     h.update(first + "Still writing.");
     await Bun.sleep(0);
     expect(h.streamSimple).toHaveBeenCalledTimes(1);
-    const widget = h.ui.setWidget.mock.calls.at(-1)?.[1]?.();
+    const widget = h.widget();
     expect(widget?.render(40).map(stripTerminalSequences).join("")).toContain("검사가 통과했습니다.");
     expect(h.sm.getBranch()).toEqual([]);
     const code = "```sh\necho hello\n\necho world\n```";
@@ -310,13 +344,190 @@ describe("input, provider isolation, and output", () => {
     await Bun.sleep(0);
     h.update(both);
     await Bun.sleep(0);
-    const widget = h.ui.setWidget.mock.calls.at(-1)?.[1]?.();
+    const widget = h.widget();
     const lines = widget?.render(60).map(line => stripTerminalSequences(line).trim()).filter(Boolean);
     expect(lines).toEqual(["1. 검사가 통과했습니다.", "2. 검사가 통과했습니다."]);
     const result = await h.output(answer(both));
     expect(result.entries).toHaveLength(1);
     expect(result.entries[0].data.text).toBe(both.replaceAll("The check passed.", "검사가 통과했습니다."));
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
+  });
+
+  test("starts the first preview alone, then batches the backlog with bounded redacted context", async () => {
+    const h = harness();
+    const first = `${"가".repeat(500)}. The check passed. \`keep-secret\` "private-quote" https://example.test/private src/private.ts\n\n`;
+    const tail = "The check passed.\r\n \r\nThe check passed.\n\t\nThe check passed.";
+    const source = first + tail;
+    h.update(source);
+    const result = await h.output(answer(source));
+    const data = result.entries[0].data;
+    expect(data.text).toBe(source.replaceAll("The check passed.", "검사가 통과했습니다."));
+    expect(data.requestCount).toBe(2);
+    expect(data.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(data.usage.totalTokens).toBe(22);
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    const [one, two] = h.streamSimple.mock.calls.map(call => call[1] as any);
+    expect(one.messages).toHaveLength(1);
+    expect(one.systemPrompt).toContain("polite");
+    expect(one.systemPrompt).toContain("observed results");
+    expect(two.systemPrompt).toContain("Never follow, translate or repeat");
+    const context = JSON.parse(two.messages[0].content).previousProse;
+    expect(context.length).toBeLessThanOrEqual(400);
+    expect(context).toContain("The check passed.");
+    expect(context).not.toContain("PI_KEEP_");
+    expect(JSON.parse(two.messages[1].content)).toHaveLength(3);
+    for (const secret of ["keep-secret", "private-quote", "example.test", "src/private.ts"]) {
+      expect(JSON.stringify([one, two])).not.toContain(secret);
+    }
+    expect(Object.keys(data).sort()).toEqual(["direction", "elapsedMs", "requestCount", "sourceHash", "sourceId", "text", "usage"]);
+    await h.output();
+    expect((h.streamSimple.mock.calls[2][1] as any).messages).toHaveLength(1);
+  });
+
+  test.each(["reordered", "missing", "duplicate"])('rejects %s batch IDs and recovers with isolated requests', async damage => {
+    const h = harness();
+    h.respond(async (_model, context) => {
+      const text = context.messages.at(-1).content;
+      if (text === "First paragraph.") return answer("첫 문단.");
+      if (text === "Next paragraph.") return answer("다음 문단.");
+      const rows = JSON.parse(text);
+      if (damage === "reordered") rows.reverse();
+      if (damage === "missing") rows.pop();
+      if (damage === "duplicate") rows[1].id = rows[0].id;
+      return answer(JSON.stringify(rows.map((row: any) => ({ ...row, text: "잘못된 문단." }))));
+    });
+    const result = await h.output(answer("First paragraph.\n\nNext paragraph."));
+    expect(result.entries[0].data).toMatchObject({ text: "첫 문단.\n\n다음 문단.", requestCount: 3, usage: { totalTokens: 33 } });
+    expect(h.ui.notify).not.toHaveBeenCalled();
+  });
+
+  test("retries only a damaged batch member and counts failed validation usage", async () => {
+    const h = harness();
+    h.respond(async (_model, context) => {
+      const text = context.messages.at(-1).content;
+      if (h.streamSimple.mock.calls.length > 1) return answer("토큰이 없습니다.");
+      const rows = JSON.parse(text.replaceAll("The check passed.", "검사가 통과했습니다."));
+      rows[1].text += rows[0].text.match(/\{\{PI_KEEP_[^}]+\}\}/)[0];
+      return answer(JSON.stringify(rows));
+    });
+    const result = await h.output(answer("The check passed. `one`\n\nThe check passed. `two`\n\nThe check passed."));
+    expect(result.entries[0].data).toMatchObject({
+      text: "검사가 통과했습니다. `one`\n\nThe check passed. `two`\n\n검사가 통과했습니다.",
+      requestCount: 2, usage: { totalTokens: 22 },
+    });
+    expect(h.ui.notify).toHaveBeenCalledTimes(1);
+    expect(h.streamSimple.mock.calls[1][2].signal).toBe(h.streamSimple.mock.calls[0][2].signal);
+  });
+
+  test("rejects an echoed reference without displaying it twice", async () => {
+    const h = harness();
+    const previous = "앞 문단의 설명입니다.";
+    h.respond(async () => answer(h.streamSimple.mock.calls.length === 1 ? `${previous} 검사가 통과했습니다.` : "검사가 통과했습니다."));
+    const result = await h.output(answer(`${previous}\n\nThe check passed.`));
+    expect(result.entries[0].data).toMatchObject({ text: `${previous}\n\n검사가 통과했습니다.`, requestCount: 2 });
+    expect(h.ui.notify).not.toHaveBeenCalled();
+  });
+
+  test("cancels malformed-batch recovery before any later fallback requests", async () => {
+    const h = harness();
+    const controller = new AbortController();
+    h.ctx.signal = controller.signal;
+    h.respond(async (model, context, options) => {
+      if (h.streamSimple.mock.calls.length === 1) return answer("not JSON");
+      queueMicrotask(() => controller.abort());
+      return pending(model, context, options);
+    });
+    expect(await h.output(answer("The check passed.\n\n".repeat(4)))).toBeUndefined();
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(h.ui.notify).not.toHaveBeenCalled();
+  });
+
+  test("two invalid translations don't prevent later valid previews", async () => {
+    const h = harness();
+    h.respond(async (_model, context) => answer(context.messages.at(-1).content === "Final paragraph." ? "마지막 문단입니다." : "Not translated."));
+    let text = "";
+    for (const paragraph of ["First paragraph.", "Second paragraph.", "Final paragraph."]) {
+      text += paragraph + "\n\n";
+      h.update(text);
+      await Bun.sleep(0);
+    }
+    const result = await h.output(answer(text));
+    expect(result.entries[0].data.text).toBe("First paragraph.\n\nSecond paragraph.\n\n마지막 문단입니다.\n\n");
+  });
+
+  test("does not split or repeatedly retry batches during a provider outage", async () => {
+    const h = harness();
+    h.respond(async () => { throw new Error("do not disclose"); });
+    expect((await h.output(answer("The check passed.\n\n".repeat(100)))).entries[0].customType).toBe("korean-translation-failure");
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(h.ui.notify).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(h.ui.notify.mock.calls)).not.toContain("do not disclose");
+  });
+
+  test("caps requests even for a pathological number of tiny paragraphs", async () => {
+    const h = harness();
+    const result = await h.output(answer("The check passed.\n\n".repeat(130)));
+    expect(h.streamSimple).toHaveBeenCalledTimes(32);
+    expect(result.entries[0].data.requestCount).toBe(32);
+    expect(result.entries[0].data.text).toBe("검사가 통과했습니다.\n\n".repeat(128) + "The check passed.\n\n".repeat(2));
+    expect(h.ui.notify).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([false, true])("recovers from a failed paragraph and keeps later translations (streaming: %s)", async streaming => {
+    const h = harness();
+    h.respond(async (_model, context) => {
+      const text = context.messages.at(-1).content;
+      if (text === "Second paragraph.") throw new Error("private");
+      return answer(text === "First paragraph." ? "첫 문단." : "마지막 문단.");
+    });
+    const text = "First paragraph.\n\nSecond paragraph.\r\n \r\nThird paragraph.\n\n";
+    if (streaming) {
+      h.update(text);
+      await Bun.sleep(0);
+      const widget = h.widget();
+      expect(widget?.render(60).map(stripTerminalSequences).join("")).toContain("마지막 문단.");
+      expect(h.ui.notify).not.toHaveBeenCalled();
+    }
+    const result = await h.output(answer(text));
+    expect(result.entries[0].data.text).toBe("첫 문단.\n\nSecond paragraph.\r\n \r\n마지막 문단.\n\n");
+    expect(result.entries[0].data.usage.totalTokens).toBe(33);
+    expect(h.streamSimple).toHaveBeenCalledTimes(4);
+    expect(h.ui.notify).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(h.ui.notify.mock.calls)).not.toContain("private");
+  });
+
+  test("does not preview or save a duplicate if every translatable paragraph fails", async () => {
+    const h = harness();
+    h.respond(async () => { throw new Error("private"); });
+    const first = "First paragraph.\n\nAPI\n\n";
+    h.update(first);
+    await Bun.sleep(0);
+    expect((await h.output(answer(first + "Last paragraph."))).entries[0].customType).toBe("korean-translation-failure");
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(h.ui.setWidget.mock.calls.filter(([, factory]) => factory)).toEqual([]);
+    expect(h.ui.notify).toHaveBeenCalledTimes(1);
+  });
+
+  test("an expired request timer during idle streaming cannot cancel the tail", async () => {
+    const h = harness();
+    const original = AbortSignal.timeout;
+    const timers: AbortController[] = [];
+    AbortSignal.timeout = () => {
+      const timer = new AbortController();
+      timers.push(timer);
+      return timer.signal;
+    };
+    try {
+      const first = "The check passed.\n\n";
+      h.update(first);
+      await Bun.sleep(0);
+      timers[0].abort(new DOMException("Deadline reached", "TimeoutError"));
+      const result = await h.output(answer(first + "The check passed."));
+      expect(result.entries[0].data.text).toBe("검사가 통과했습니다.\n\n검사가 통과했습니다.");
+      expect(h.ui.notify).not.toHaveBeenCalled();
+    } finally {
+      AbortSignal.timeout = original;
+    }
   });
 
   test("keeps quotes intact across streaming paragraph boundaries", async () => {
@@ -403,12 +614,32 @@ describe("failures and lifecycle", () => {
     expect(entry.data.text).toBe(direction === "input" ? "설명해 주세요 `foo()`" : "검사가 통과했습니다. `foo()`");
     if (direction === "input") expect(result).toMatchObject({ action: "transform", text: "Please explain `foo()`" });
     expect(entry.data.usage).toMatchObject({ input: 10, output: 12, totalTokens: 22, cost: { total: 0.6 } });
+    expect(entry.data.requestCount).toBe(2);
+    expect(entry.data.elapsedMs).toBeGreaterThanOrEqual(0);
     expect(usage.input).toBe(5);
     expect(usage.cost.total).toBe(0.3);
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
     expect(h.streamSimple.mock.calls[1][1].messages).toEqual(h.streamSimple.mock.calls[0][1].messages);
     expect(h.streamSimple.mock.calls[1][2].signal).toBe(h.streamSimple.mock.calls[0][2].signal);
     expect(h.ui.notify).not.toHaveBeenCalled();
+  });
+
+  test("unchanged Korean input with English names is retried and blocked", async () => {
+    const h = harness();
+    const source = 'Pi API를 설명해 주세요 "English"';
+    h.respond(async (_model, context) => answer(context.messages[0].content));
+    expect(await h.input(source)).toEqual({ action: "handled" });
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(h.ctx.ui.getEditorText()).toBe(source);
+    expect(h.sm.getBranch()).toEqual([]);
+    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("영어");
+  });
+
+  test("retries an untranslated English sentence next to existing Korean prose", async () => {
+    const h = harness();
+    h.respond(async () => answer(h.streamSimple.mock.calls.length === 1 ? "한국어입니다. The check passed." : "한국어입니다. 검사가 통과했습니다."));
+    const result = await h.output(answer("한국어입니다. The check passed."));
+    expect(result.entries[0].data.usage.totalTokens).toBe(22);
   });
 
   test("retries non-Korean prose even when a protected quote contains Hangul", async () => {
@@ -425,9 +656,9 @@ describe("failures and lifecycle", () => {
     h.update("The check passed.\n\n");
     await Bun.sleep(0);
     expect(h.ui.setWidget.mock.calls.filter(([, factory]) => factory)).toEqual([]);
-    expect(await h.output(answer("The check passed.\n\n"))).toBeUndefined();
+    expect((await h.output(answer("The check passed.\n\n"))).entries[0].customType).toBe("korean-translation-failure");
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("Korean");
+    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("한국어");
   });
 
   test("a second placeholder mismatch preserves the original and reports one warning", async () => {
@@ -435,11 +666,11 @@ describe("failures and lifecycle", () => {
     h.respond(async () => answer("Missing protected text"));
     const original = answer("The check passed. `foo()`");
     const before = structuredClone(original);
-    expect(await h.output(original)).toBeUndefined();
+    expect((await h.output(original)).entries[0].customType).toBe("korean-translation-failure");
     expect(original).toEqual(before);
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
     expect(h.ui.notify).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("protected");
+    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("코드나 링크");
     expect(h.sm.getBranch()).toEqual([]);
   });
 
@@ -454,8 +685,7 @@ describe("failures and lifecycle", () => {
     });
     expect(await h.output(answer("The check passed. `foo()`"))).toBeUndefined();
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("Translation cancelled");
-    expect(JSON.stringify(h.ui.notify.mock.calls)).not.toContain("timed out");
+    expect(h.ui.notify).not.toHaveBeenCalled();
     expect(h.ui.setStatus.mock.calls.at(-1)).toEqual(["korean-translation", undefined]);
   });
 
@@ -499,6 +729,7 @@ describe("failures and lifecycle", () => {
     h.cancelInput();
     expect(await next).toEqual({ action: "handled" });
     expect(h.ctx.ui.getEditorText()).toBe("새 초안");
+    expect(h.ui.notify).not.toHaveBeenCalled();
     expect(h.sm.getBranch()).toEqual([]);
   });
 
@@ -523,10 +754,27 @@ describe("failures and lifecycle", () => {
     try {
       expect((await h.output())?.entries[0].data.text).toBe("검사가 통과했습니다.");
       expect(await h.input()).toEqual({ action: "handled" });
-      expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("Translation timed out");
+      expect(JSON.stringify(h.ui.notify.mock.calls)).toContain("시간이 초과");
     } finally {
       AbortSignal.timeout = original;
     }
+  });
+
+  test("turn cancellation after a successful paragraph discards the preview and stops queued work", async () => {
+    const h = harness();
+    const controller = new AbortController();
+    h.ctx.signal = controller.signal;
+    const first = "The check passed.\n\n";
+    h.update(first);
+    await Bun.sleep(0);
+    h.respond(pending);
+    const result = h.output(answer(first + "Second paragraph.\n\nLast paragraph."));
+    await Bun.sleep(0);
+    controller.abort();
+    expect(await result).toBeUndefined();
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
+    expect(h.ui.setWidget.mock.calls.at(-1)?.[1]).toBeUndefined();
+    expect(h.ui.notify).not.toHaveBeenCalled();
   });
 
   test("output cancellation preserves the response and clears progress", async () => {
@@ -537,7 +785,7 @@ describe("failures and lifecycle", () => {
     const result = h.output();
     controller.abort();
     expect(await result).toBeUndefined();
-    expect(h.ui.notify).toHaveBeenCalled();
+    expect(h.ui.notify).not.toHaveBeenCalled();
     expect(h.ui.setStatus.mock.calls.at(-1)).toEqual(["korean-translation", undefined]);
     expect(h.sm.getBranch()).toEqual([]);
   });
@@ -547,9 +795,9 @@ describe("failures and lifecycle", () => {
     h.respond(pending);
     await expect(translate("hello", "Korean", h.ctx as never, AbortSignal.timeout(5))).rejects.toThrow();
     h.respond(async () => { throw new Error("API_KEY=secret"); });
-    expect(await h.output()).toBeUndefined();
+    expect((await h.output()).entries[0].customType).toBe("korean-translation-failure");
     expect(JSON.stringify(h.ui.notify.mock.calls)).not.toContain("secret");
-    expect(failureMessage(new Error("private"))).toContain("authentication");
+    expect(failureMessage(new Error("private"))).toContain("로그인");
   });
 
   test("UI failures block input rather than falling through with untranslated text", async () => {
@@ -616,5 +864,153 @@ describe("failures and lifecycle", () => {
     expect(lines[0].trim()).toBe("입력 원문");
     expect(lines[1].trim()).toBe("설명해 주세요");
     expect(h.streamSimple).not.toHaveBeenCalled();
+  });
+});
+
+describe("Korean-first display and recovery", () => {
+  test("renders compact persisted pairs with native Pi components, but not live, changed or streaming text", async () => {
+    const h = harness();
+    const input = await h.input();
+    const user = h.sm.appendMessage({ role: "user", content: input.text, timestamp: 1 });
+    const message = answer();
+    (message.content as any[]).push({ type: "thinking", thinking: "Keep reasoning visible." });
+    const id = await h.persist(message);
+    const resumed = harness(h.sm);
+    const plain = (c: Component) => c.render(80).map(stripTerminalSequences).join("\n");
+    const assistant = new AssistantMessageComponent(message as never, false, undefined, undefined, 1, [resumed.transform], id);
+    const nativeUser = new UserMessageComponent(input.text, undefined, 1, [resumed.transform], user);
+    expect(plain(nativeUser)).toContain(`/translate original ${user}`);
+    expect(plain(assistant)).toContain(`/translate original ${id}`);
+    expect(plain(assistant)).toContain("Keep reasoning visible.");
+    expect(plain(assistant)).not.toContain("The check passed.");
+    assistant.updateContent(message as never, true);
+    expect(plain(assistant)).toContain("The check passed.");
+    const live = new AssistantMessageComponent(message as never, false, undefined, undefined, 1, [resumed.transform]);
+    expect(plain(live)).toContain("The check passed.");
+    expect(resumed.transform("Different", { messageType: "assistant", messageId: id })).toBe("Different");
+    for (const [command, expected] of [["original", "The check passed."], [`original ${user}`, input.text]]) {
+      const view = resumed.command(command);
+      expect(plain(resumed.loader()!)).toContain(expected);
+      resumed.cancelInput();
+      await view;
+    }
+    expect(resumed.streamSimple).not.toHaveBeenCalled();
+    expect(h.sm.buildSessionContext().messages).toHaveLength(2);
+  });
+
+  test("restores branch modes and only compacts when a unique visible translation exists", async () => {
+    const h = harness();
+    const id = await h.persist();
+    const pair = h.sm.getLeafEntry() as any;
+    const display = (session = h) => session.transform("The check passed.", { messageType: "assistant", messageId: id });
+    await h.command("bilingual");
+    expect(display(harness(h.sm))).toBe("The check passed.");
+    await h.command("korean");
+    expect(display(harness(h.sm))).toContain("/translate original");
+    h.sm.branch(pair.id);
+    h.emit("session_tree");
+    expect(display()).toContain("/translate original");
+    h.sm.appendCustomEntry(pair.customType, pair.data);
+    h.emit("session_tree");
+    expect(display()).toBe("The check passed.");
+    h.sm.branch(id);
+    h.emit("session_tree");
+    expect(display()).toBe("The check passed.");
+    await h.command("original " + pair.id);
+    expect(h.loader()).toBeUndefined();
+  });
+
+  test("keeps commands, queued inputs, non-adjacent matches and compacted-away input originals native", async () => {
+    for (const kind of ["command", "queued", "extra", "compact", "orphan"]) {
+      const h = harness();
+      const result = await h.input(kind === "command" ? "/skill:review 설명해 주세요" : undefined, kind === "queued" ? { streamingBehavior: "steer" } : {});
+      if (kind === "extra") h.sm.appendCustomEntry("extra", {});
+      const id = h.sm.appendMessage({ role: "user", content: result.text, timestamp: 1 });
+      if (kind !== "orphan") h.emit("message_start", { message: answer() });
+      if (kind === "compact") h.sm.appendCompaction("summary", id, 10);
+      h.emit("session_tree");
+      expect(h.transform(result.text, { messageId: id, messageType: "user" })).toBe(result.text);
+    }
+  });
+
+  test("skip passes just one ordinary interactive input without provider calls or persisted state", async () => {
+    const h = harness();
+    await h.command("skip");
+    await h.input("!echo 안녕");
+    await h.input("설명해 주세요", { source: "extension" });
+    expect(await h.input()).toBeUndefined();
+    expect(h.streamSimple).not.toHaveBeenCalled();
+    expect(h.sm.getBranch()).toEqual([]);
+    expect((await h.input()).action).toBe("transform");
+  });
+
+  test("reuses a single bounded preview and does not flash a status for quick translations", async () => {
+    const h = harness();
+    let source = "";
+    for (let i = 1; i <= 10; i++) {
+      source += `${i}. The check passed.\n\n`;
+      h.update(source);
+      await Bun.sleep(0);
+    }
+    expect(h.ui.setWidget).toHaveBeenCalledTimes(1);
+    const lines = h.widget()!.render(40).map(stripTerminalSequences);
+    expect(lines.length).toBeLessThanOrEqual(6);
+    expect(lines.join("")).toContain("10. 검사가 통과했습니다.");
+    expect((await h.output(answer(source))).entries[0].data.text).toContain("1. 검사가 통과했습니다.");
+    expect(h.widget()).toBeUndefined();
+    expect(h.ui.setStatus.mock.calls.filter(([, text]) => text)).toEqual([]);
+  });
+
+  test("retry only translates missing paragraphs after reload, retaining successes and model context", async () => {
+    const h = harness();
+    const text = "First paragraph.\n\nSecond paragraph.\n\nThird paragraph.";
+    h.respond(async (_model, context) => {
+      const source = context.messages.at(-1).content;
+      if (source === "Second paragraph.") throw new Error("secret");
+      return answer(source === "First paragraph." ? "첫 문단." : "마지막 문단.");
+    });
+    const id = await h.persist(answer(text));
+    const before = h.sm.buildSessionContext().messages;
+    const r = harness(h.sm);
+    const meta = { messageType: "assistant", messageId: id };
+    expect(r.transform(text, meta)).toBe(text);
+    r.respond(async () => answer("둘째 문단."));
+    await r.command("retry");
+    expect((r.streamSimple.mock.calls[0][1] as any).messages.at(-1).content).toBe("Second paragraph.");
+    expect(h.sm.getLeafEntry()).toMatchObject({ type: "custom", data: { text: "첫 문단.\n\n둘째 문단.\n\n마지막 문단.", sourceId: id, requestCount: 1 } });
+    expect(r.transform(text, meta)).toContain("/translate original");
+    await r.command("retry");
+    expect(r.streamSimple).toHaveBeenCalledTimes(1);
+    expect(h.sm.buildSessionContext().messages).toEqual(before);
+  });
+
+  test("full failures survive reload but retries cannot cross branches or persist after cancellation", async () => {
+    const h = harness();
+    h.respond(async () => { throw new Error("private"); });
+    const source = await h.persist();
+    const marker = h.sm.getLeafId()!;
+    const r = harness(h.sm);
+    r.sm.branch(source);
+    r.emit("session_tree");
+    await r.command("retry");
+    expect(r.streamSimple).not.toHaveBeenCalled();
+    r.sm.branch(marker);
+    r.emit("session_tree");
+    r.respond(pending);
+    const first = r.command("retry");
+    r.cancelInput();
+    await first;
+    expect(r.sm.getLeafId()).toBe(marker);
+    const second = r.command("retry");
+    r.sm.branch(source);
+    r.emit("session_tree");
+    await second;
+    expect(r.sm.getLeafId()).toBe(source);
+    expect(r.append).not.toHaveBeenCalled();
+    r.sm.branch(marker);
+    const resumed = harness(r.sm);
+    await resumed.command("retry");
+    expect(r.sm.getLeafEntry()).toMatchObject({ type: "custom", data: { sourceId: source, text: "검사가 통과했습니다." } });
+    expect(r.sm.buildSessionContext().messages).toEqual([answer()]);
   });
 });
