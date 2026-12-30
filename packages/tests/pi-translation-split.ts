@@ -83,9 +83,11 @@ function frame() {
   assert.ok(screen.includes(`editor:${terminal.columns}`), "editor lost its full width");
   return screen;
 }
-function clickButton(label: string, x = 4) {
-  const row = frame().split("\n").findIndex(line => line.includes(label));
+function clickButton(label: string, x?: number) {
+  const lines = frame().split("\n");
+  const row = lines.findIndex(line => line.includes(label));
   assert.ok(row >= 0, `missing ${label}`);
+  x ??= visibleWidth(lines[row].slice(0, lines[row].indexOf(label))) + 1;
   input(`\x1b[<0;${x};${row + 1}M`);
   input(`\x1b[<0;${x};${row + 1}m`);
   return frame();

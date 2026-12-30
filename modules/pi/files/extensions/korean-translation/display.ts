@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getMarkdownTheme, type ExtensionContext, type SessionEntry } from "@earendil-works/pi-coding-agent";
+import { getMarkdownTheme, type ExtensionContext, type SessionEntry, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Markdown, matchesKey, ScrollView, type TUI, type TuiMouseEvent, stripTerminalSequences, Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Output } from "./output";
 
@@ -83,14 +83,16 @@ class TranslationView extends ScrollView {
 
 // The host opts in by mounting this view and reporting visibility before measuring
 // the dock. A stock or regular-mode TUI just renders the bounded widget.
-export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
+export function preview(tui: TUI, theme: Theme, layout: Layout, inlineImages: boolean) {
   const tail = new Markdown("", 1, 0, getMarkdownTheme());
   const full = new Markdown("", 1, 0, getMarkdownTheme());
   const body = new Container();
   body.addChild(full);
   let visible = false;
   let hidden = false;
-  const button = () => hidden ? "[ 번역 보기 ]" : "[ 번역 숨기기 ]";
+  // Arrows show which way the right-hand pane moves.
+  const button = () => hidden ? " ◂ 번역 보기 " : " ▸ 번역 숨기기 ";
+  const buttonStart = (width: number) => Math.max(0, width - visibleWidth(button()) - 1);
   let completed: DisplayEntry | undefined;
   let editor: Component | undefined;
   const host = tui as TUI & { getFocusedComponent?(): Component | null };
@@ -114,7 +116,9 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
       return true;
     },
     handleMouse(event: TuiMouseEvent) {
-      if ((!visible && !hidden) || event.button !== "left" || event.y !== 0 || event.x < 1 || event.x > visibleWidth(button())) return;
+      if ((!visible && !hidden) || event.button !== "left" || event.y !== 0) return;
+      const x = event.x - buttonStart(event.width);
+      if (x < 0 || x >= visibleWidth(button())) return;
       if (event.type === "click") reader.toggle();
       return { handled: true };
     },
@@ -164,8 +168,12 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
     keepsEnglish(id: string) { return (visible || hidden) && completed?.sourceId === id; },
     render(width: number): string[] {
       if (visible || hidden) {
-        const hint = host.getFocusedComponent?.() === reader ? "  ↑↓ / PgUp / PgDn · End 최신 · Esc 입력창" : "";
-        return [truncateToWidth(" " + button() + hint, width)];
+        const hint = host.getFocusedComponent?.() === reader ? "↑↓ / PgUp / PgDn · End 최신 · Esc 입력창" : "/translate toggle";
+        const start = buttonStart(width);
+        const label = truncateToWidth(hint, Math.max(0, start - 2));
+        // Filled at rest: multiplexers may not forward the pointer movement a hover style needs.
+        const chip = theme.inverse(theme.fg("accent", theme.bold(button())));
+        return [truncateToWidth(" ".repeat(Math.max(0, start - 2 - visibleWidth(label))) + theme.fg("muted", label) + " ".repeat(Math.min(2, start)) + chip, width)];
       }
       return completed ? [] : tail.render(width).slice(-6);
     },

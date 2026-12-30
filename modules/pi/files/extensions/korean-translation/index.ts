@@ -40,11 +40,11 @@ export default function koreanTranslation(pi: ExtensionAPI) {
   pi.on("tool_execution_end", event => checkToolImages(event.result?.content));
 
   function show(ctx: ExtensionContext, text: string, final?: DisplayEntry) {
-    if (!reader) ctx.ui.setWidget(ENTRY_TYPE, tui => {
+    if (!reader) ctx.ui.setWidget(ENTRY_TYPE, (tui, theme) => {
       // Pi's terminal image rows occupy the full width and would hide adjacent Korean text.
       const inlineImages = !!getCapabilities().images && ctx.sessionManager.buildContextEntries().some(entry =>
         entry.type === "message" && "content" in entry.message && Array.isArray(entry.message.content) && entry.message.content.some(block => block.type === "image"));
-      reader = preview(tui, layout, inlineImages || toolImage);
+      reader = preview(tui, theme, layout, inlineImages || toolImage);
       return reader;
     });
     reader?.update(text, final);

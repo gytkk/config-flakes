@@ -5,7 +5,7 @@ import koreanTranslation from "../files/extensions/korean-translation";
 import { failureMessage, MAX_TEXT_BYTES, needsTranslation, protectText, translate } from "../files/extensions/korean-translation/translate";
 
 const usage = { input: 5, output: 6, cacheRead: 0, cacheWrite: 0, totalTokens: 11, cost: { input: 0.1, output: 0.2, cacheRead: 0, cacheWrite: 0, total: 0.3 } };
-const theme = { fg: (_: string, text: string) => text };
+const theme = { fg: (_: string, text: string) => text, bold: (text: string) => text, inverse: (text: string) => text };
 const model = { provider: "openai", id: "gpt-6-luna" };
 const answer = (text = "The check passed.", stopReason = "stop") => ({
   role: "assistant", api: "openai-responses", provider: "openai", model: "working-model",
@@ -38,7 +38,7 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
   const ui = {
     notify: mock(() => {}), setStatus: mock(() => {}), setWidget: mock((_id: string, factory?: Function) => {
       widget?.dispose();
-      widget = factory?.(tui);
+      widget = factory?.(tui, theme);
     }),
     getEditorText: () => editor, setEditorText: (text: string) => { editor = text; },
     custom: (factory: Function) => new Promise(resolve => {
@@ -1033,7 +1033,16 @@ describe("Korean-first display and recovery", () => {
     const pane = reader.koreanPane;
     expect(pane.koreanLayout).toBe("split");
     pane.setKoreanVisible(true);
-    expect(reader.render(80)).toEqual([" [ 번역 숨기기 ]"]);
+    expect(reader.render(80)).toEqual([" ".repeat(45) + "/translate toggle   ▸ 번역 숨기기 "]);
+    const click = (x: number) => reader.handleMouse({ type: "click", button: "left", x, y: 0, width: 80 } as never);
+    expect([click(63), click(79)]).toEqual([undefined, undefined]);
+    for (const x of [64, 78]) {
+      expect(click(x)).toEqual({ handled: true });
+      expect(reader.render(80)[0]).toContain(" ◂ 번역 보기 ");
+      for (const width of [1, 10, 14, 20]) expect(visibleWidth(reader.render(width)[0])).toBeLessThanOrEqual(width);
+      expect(click(66)).toEqual({ handled: true });
+      pane.setKoreanVisible(true);
+    }
     pane.updateLayout(100, 20, () => {});
     h.ctx.isIdle = () => false;
     h.tui.hasOverlay = () => true;
