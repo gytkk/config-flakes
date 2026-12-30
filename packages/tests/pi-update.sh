@@ -9,12 +9,12 @@ export FIXTURE_SOURCE="$TEST_ROOT/source"
 export FIXTURE_TAG="v99.1.2"
 export FIXTURE_DOWNLOAD_FAILURE="0"
 mkdir -p "$APP_DIR" "$TEST_ROOT/bin" "$FIXTURE_SOURCE/nix" "$FIXTURE_SOURCE/packages/coding-agent/install-lock"
-cp "$SOURCE_ROOT/apps/pi/"{update.sh,patches.nix,herdr-file-links.patch,message-renderer-wrappers.patch,image-paste-labels.patch,question-status.patch} "$APP_DIR/"
+cp "$SOURCE_ROOT/apps/pi/"{update.sh,patches.nix,herdr-file-links.patch,message-renderer-wrappers.patch,image-paste-labels.patch,question-status.patch,translation-split.patch} "$APP_DIR/"
 mkdir -p "$TEST_ROOT/scripts" "$FIXTURE_SOURCE/packages/coding-agent/src/utils"
 cp "$SOURCE_ROOT/scripts/check-nix-patches.sh" "$TEST_ROOT/scripts/"
 # Populate old-side contexts; rendering behavior has separate runtime suites.
-for patch in herdr-file-links.patch message-renderer-wrappers.patch image-paste-labels.patch question-status.patch; do
-uv run --no-project python - "$APP_DIR/$patch" "$FIXTURE_SOURCE" <<'PY'
+uv run --no-project python - "$FIXTURE_SOURCE" "$APP_DIR"/*.patch <<'PY'
+import fileinput
 import pathlib
 import re
 import sys
@@ -22,7 +22,8 @@ import sys
 files = {}
 path = None
 index = None
-for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+for raw in fileinput.input(sys.argv[2:]):
+    line = raw.rstrip("\n")
     if line.startswith("--- a/"):
         path = line.removeprefix("--- a/")
         files.setdefault(path, [])
@@ -33,18 +34,18 @@ for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
         text = line[1:] if line else ""
         lines = files[path]
         while len(lines) < index:
-            lines.append("")
+            lines.append(None)
         if index < len(lines):
-            assert lines[index] == text, (path, index)
+            assert lines[index] in (None, text), (path, index)
+            lines[index] = text
         else:
             lines.append(text)
         index += 1
 for path, lines in files.items():
-    target = pathlib.Path(sys.argv[2]) / path
+    target = pathlib.Path(sys.argv[1]) / path
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("\n".join(lines) + "\n")
+    target.write_text("\n".join(line or "" for line in lines) + "\n")
 PY
-done
 printf '{ "version": "99.1.2" }\n' > "$FIXTURE_SOURCE/packages/coding-agent/package.json"
 for file in nix/package.nix nix/model-catalog.json packages/coding-agent/install-lock/package-lock.json package-lock.json; do
   touch "$FIXTURE_SOURCE/$file"
@@ -153,3 +154,9 @@ reset_package
 perl -0pi -e 's/const PASTE_MARKER_REGEX =/const RENAMED_MARKER_REGEX =/' "$FIXTURE_SOURCE/packages/tui/src/components/editor.ts"
 assert_failure
 echo 'PASS: incompatible image-paste patch preserves the package'
+
+perl -0pi -e 's/const RENAMED_MARKER_REGEX =/const PASTE_MARKER_REGEX =/' "$FIXTURE_SOURCE/packages/tui/src/components/editor.ts"
+reset_package
+perl -0pi -e 's/component: transcript/component: renamedTranscript/' "$FIXTURE_SOURCE/packages/coding-agent/src/modes/interactive/chat-viewport.ts"
+assert_failure
+echo 'PASS: incompatible translation split patch preserves the package'

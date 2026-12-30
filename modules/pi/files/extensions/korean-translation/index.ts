@@ -2,12 +2,13 @@ import {
   BorderedLoader, DynamicBorder, getMarkdownTheme,
   type ExtensionAPI, type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { Container, Markdown, Text } from "@earendil-works/pi-tui";
+import { Container, getCapabilities, Markdown, Text } from "@earendil-works/pi-tui";
 import { failureMessage, needsTranslation, translate, TRANSLATION_MODEL, type Translation } from "./translate";
 
 import { outputTranslation, type Output } from "./output";
-import { commandText, digest, type DisplayEntry, ENTRY_TYPE, FAILURE_TYPE, history, original, PAIR_TYPE, preview } from "./display";
+import { commandText, digest, type DisplayEntry, ENTRY_TYPE, FAILURE_TYPE, history, isLayout, type Layout, original, PAIR_TYPE, preview } from "./display";
 
+const LAYOUT_TYPE = "korean-translation-layout";
 const MODE_TYPE = "korean-translation-display";
 const STATE_TYPE = "korean-translation-enabled";
 const INPUT_TIMEOUT_MS = 60_000;
@@ -24,16 +25,44 @@ export default function koreanTranslation(pi: ExtensionAPI) {
   let compact: ReturnType<typeof history>["compact"] = new Map();
   let lifetime = new AbortController();
 
+  let layout: Layout = "auto";
+  let reader: ReturnType<typeof preview> | undefined;
   let output: ReturnType<typeof outputTranslation> | undefined;
+  let toolImage = false;
+  function checkToolImages(content: unknown) {
+    if (toolImage || !output || !Array.isArray(content) || !getCapabilities().images) return;
+    if (content.some(block => block?.type === "image")) {
+      toolImage = true;
+      reader?.useCompactForImages();
+    }
+  }
+  pi.on("tool_execution_update", event => checkToolImages(event.partialResult?.content));
+  pi.on("tool_execution_end", event => checkToolImages(event.result?.content));
+
+  function show(ctx: ExtensionContext, text: string, final?: DisplayEntry) {
+    if (!reader) ctx.ui.setWidget(ENTRY_TYPE, tui => {
+      // Pi's terminal image rows occupy the full width and would hide adjacent Korean text.
+      const inlineImages = !!getCapabilities().images && ctx.sessionManager.buildContextEntries().some(entry =>
+        entry.type === "message" && "content" in entry.message && Array.isArray(entry.message.content) && entry.message.content.some(block => block.type === "image"));
+      reader = preview(tui, layout, inlineImages || toolImage);
+      return reader;
+    });
+    reader?.update(text, final);
+  }
   function clearOutput(ctx: ExtensionContext) {
-    if (!output) return;
-    output.cancel();
-    output = undefined;
-    ctx.ui.setWidget(ENTRY_TYPE, undefined);
-    ctx.ui.setStatus(ENTRY_TYPE, undefined);
+    toolImage = false;
+    if (output) {
+      output.cancel();
+      output = undefined;
+      ctx.ui.setStatus(ENTRY_TYPE, undefined);
+    }
+    if (reader) {
+      ctx.ui.setWidget(ENTRY_TYPE, undefined);
+      reader = undefined;
+    }
   }
   function startOutput(ctx: ExtensionContext) {
-    return outputTranslation(ctx, lifetime.signal, OUTPUT_TIMEOUT_MS, preview(ctx));
+    return outputTranslation(ctx, lifetime.signal, OUTPUT_TIMEOUT_MS, text => show(ctx, text));
   }
 
   function refresh(ctx: ExtensionContext) {
@@ -46,8 +75,11 @@ export default function koreanTranslation(pi: ExtensionAPI) {
     pendingInput = undefined;
     skip = bilingual = false;
     enabled = true;
+    layout = "auto";
     for (const entry of ctx.sessionManager.getBranch()) {
-      if (entry.type !== "custom" || typeof entry.data !== "boolean") continue;
+      if (entry.type !== "custom") continue;
+      if (entry.customType === LAYOUT_TYPE && isLayout(entry.data)) layout = entry.data;
+      if (typeof entry.data !== "boolean") continue;
       if (entry.customType === STATE_TYPE) enabled = entry.data;
       if (entry.customType === MODE_TYPE) bilingual = entry.data;
     }
@@ -56,12 +88,12 @@ export default function koreanTranslation(pi: ExtensionAPI) {
 
   pi.on("session_start", (_event, ctx) => restore(ctx));
   pi.on("session_tree", (_event, ctx) => restore(ctx));
-  pi.on("session_compact", (_event, ctx) => refresh(ctx));
+  pi.on("session_compact", (_event, ctx) => { clearOutput(ctx); refresh(ctx); });
   pi.on("session_shutdown", (_event, ctx) => { lifetime.abort(); clearOutput(ctx); });
   pi.on("turn_start", (_event, ctx) => clearOutput(ctx));
 
   pi.registerMarkdownTransformer((text, { messageType, messageId, isStreaming }) => {
-    if (!enabled || bilingual || isStreaming || !messageId) return text;
+    if (!enabled || bilingual || isStreaming || !messageId || reader?.keepsEnglish(messageId)) return text;
     const source = compact.get(messageId);
     if (!source || messageType !== source.role || text !== (messageType === "assistant" ? source.text.trim() : source.text)) return text;
     return `↳ 영어 · /translate original ${messageId}`;
@@ -85,22 +117,35 @@ export default function koreanTranslation(pi: ExtensionAPI) {
         return loader;
       });
       if (!translation || session.aborted || !ctx.isIdle() || leaf !== ctx.sessionManager.getLeafId()) return;
-      pi.appendEntry<DisplayEntry>(ENTRY_TYPE, {
+      const data: DisplayEntry = {
         ...translation, direction: "output", sourceId: target.id, sourceHash: target.record.data.sourceHash, replaces: target.record.id,
-      });
+      };
+      pi.appendEntry(ENTRY_TYPE, data);
+      clearOutput(ctx);
+      show(ctx, data.text, data);
       refresh(ctx);
     } finally {
       retrying = false;
     }
   }
 
-  const usage = "/translate on|off|status|korean|bilingual|original [id]|retry|skip";
+  const usage = "/translate on|off|status|korean|bilingual|original [id]|retry|skip|layout auto|split|compact|focus";
   pi.registerCommand("translate", {
     description: `Korean/English translation: ${usage}`,
     handler: async (args, ctx) => {
       if (ctx.mode !== "tui") return ctx.ui.notify("번역은 Pi 대화 화면에서만 사용할 수 있습니다.", "warning");
       const [action, id, extra] = (args.trim() || "status").split(/\s+/);
       if (action === "original" && !extra) return original(ctx, id);
+      if (action === "focus" && !id) {
+        if (!reader?.focus()) ctx.ui.notify("분할 화면에 표시된 번역이 없습니다.", "info");
+        return;
+      }
+      if (action === "layout" && !extra && isLayout(id)) {
+        pi.appendEntry(LAYOUT_TYPE, id);
+        layout = id;
+        reader?.setLayout(layout);
+        return;
+      }
       if (id || !["status", "on", "off", "korean", "bilingual", "retry", "skip"].includes(action)) {
         return ctx.ui.notify(`사용법: ${usage}`, "warning");
       }
@@ -108,6 +153,7 @@ export default function koreanTranslation(pi: ExtensionAPI) {
       if (action === "on" || action === "off") {
         pi.appendEntry(STATE_TYPE, action === "on");
         enabled = action === "on";
+        if (!enabled) clearOutput(ctx);
         skip = false;
       } else if (action === "korean" || action === "bilingual") {
         pi.appendEntry(MODE_TYPE, action === "bilingual");
@@ -115,7 +161,7 @@ export default function koreanTranslation(pi: ExtensionAPI) {
       } else if (enabled && action === "retry") return retry(ctx);
       else if (enabled && action === "skip") skip = true;
       const mode = bilingual ? "한영 병기" : "한국어 우선";
-      ctx.ui.notify(`번역 ${enabled ? mode : "꺼짐"}${skip ? " · 다음 입력은 원문 전송" : ""}${action === "status" ? ` (${TRANSLATION_MODEL})` : ""}`, "info");
+      ctx.ui.notify(`번역 ${enabled ? mode : "꺼짐"}${skip ? " · 다음 입력은 원문 전송" : ""}${action === "status" ? ` (${TRANSLATION_MODEL} · ${layout})` : ""}`, "info");
     },
   });
 
@@ -128,7 +174,10 @@ export default function koreanTranslation(pi: ExtensionAPI) {
       ? new Text(theme.fg("accent", "입력 원문"), outputPad, 0)
       : new DynamicBorder((text: string) => theme.fg("border", text)));
     box.addChild(new Markdown(data.text, outputPad, 0, getMarkdownTheme()));
-    return box;
+    return {
+      render: width => reader?.shows(data) ? [] : box.render(width),
+      invalidate: () => box.invalidate(),
+    };
   });
 
   pi.on("before_agent_start", (event, ctx) => {
@@ -209,12 +258,12 @@ export default function koreanTranslation(pi: ExtensionAPI) {
     try {
       const translation = await current.finish(text);
       if (!translation || output !== current || sessionSignal.aborted || ctx.signal?.aborted) return;
+      const data = { ...translation, ...source } satisfies DisplayEntry;
+      show(ctx, data.text, data);
+      output = undefined;
+      ctx.ui.setStatus(ENTRY_TYPE, undefined);
       return {
-        entries: [...event.entries, {
-          type: "custom" as const,
-          customType: ENTRY_TYPE,
-          data: { ...translation, ...source } satisfies DisplayEntry,
-        }],
+        entries: [...event.entries, { type: "custom" as const, customType: ENTRY_TYPE, data }],
       };
     } catch (error) {
       if (!sessionSignal.aborted && !ctx.signal?.aborted && output === current) {

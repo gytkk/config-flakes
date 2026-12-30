@@ -21,7 +21,13 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
   let renderer: any;
   let transform: any;
   let editor = "";
-  let widget: Component | undefined;
+  let widget: ReturnType<typeof import("../files/extensions/korean-translation/display").preview> | undefined;
+  const prompt = { render: () => [], invalidate() {} };
+  let focus: Component = prompt;
+  const tui = {
+    requestRender() {}, getFocusedComponent: () => focus, hasOverlay: () => false,
+    setFocus(component: Component) { focus = component; },
+  };
   let loader: Component | undefined;
   let respond = async (_model: unknown, context: any, _options: any) => answer(
     context.systemPrompt.includes("into English")
@@ -31,7 +37,8 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
   const streamSimple = mock((model: unknown, context: unknown, options: unknown) => ({ result: () => respond(model, context, options) }));
   const ui = {
     notify: mock(() => {}), setStatus: mock(() => {}), setWidget: mock((_id: string, factory?: Function) => {
-      widget = factory?.({ requestRender() {} });
+      widget?.dispose();
+      widget = factory?.(tui);
     }),
     getEditorText: () => editor, setEditorText: (text: string) => { editor = text; },
     custom: (factory: Function) => new Promise(resolve => {
@@ -71,7 +78,7 @@ function harness(sm = SessionManager.inMemory("/tmp/korean-translation-test"), m
     respond: (fn: typeof respond) => { respond = fn; },
     cancelInput: () => loader?.handleInput?.("\x1b"),
     loader: () => loader,
-    widget: () => widget,
+    widget: () => widget, tui, prompt,
   };
 }
 
@@ -333,7 +340,8 @@ describe("input, provider isolation, and output", () => {
     expect(result.entries[0].data.text).toBe(`검사가 통과했습니다.\n\n${code}\n\n검사가 통과했습니다.`);
     expect(result.entries[0].data.usage.totalTokens).toBe(22);
     expect(h.streamSimple).toHaveBeenCalledTimes(2);
-    expect(h.ui.setWidget.mock.calls.at(-1)?.[1]).toBeUndefined();
+    expect(h.widget()).toBe(widget);
+    expect(widget?.render(40)).toEqual([]);
   });
 
   test("appends translated paragraphs to the visible preview in order", async () => {
@@ -957,8 +965,101 @@ describe("Korean-first display and recovery", () => {
     expect(lines.length).toBeLessThanOrEqual(6);
     expect(lines.join("")).toContain("10. 검사가 통과했습니다.");
     expect((await h.output(answer(source))).entries[0].data.text).toContain("1. 검사가 통과했습니다.");
-    expect(h.widget()).toBeUndefined();
+    expect(h.widget()?.render(40)).toEqual([]);
     expect(h.ui.setStatus.mock.calls.filter(([, text]) => text)).toEqual([]);
+  });
+
+  test("keeps the entire Markdown document beyond the compact preview suffix", async () => {
+    const h = harness();
+    const source = "The check passed.\n".repeat(300) + "\n";
+    h.respond(async () => answer("**첫머리**\n" + "다음 문장입니다.\n".repeat(500) + "마지막 문장입니다."));
+    h.update(source);
+    await Bun.sleep(0);
+    const reader = h.widget()!;
+    const dock = reader.render(60).map(stripTerminalSequences);
+    expect(dock.length).toBeLessThanOrEqual(6);
+    expect(dock.join("")).toContain("마지막 문장입니다.");
+    reader.koreanPane.setKoreanVisible(true);
+    const full = reader.koreanPane.render(60).map(stripTerminalSequences).join("");
+    expect(full).toContain("첫머리");
+    expect(full).not.toContain("**첫머리**");
+    expect(full).toContain("마지막 문장입니다.");
+    expect(h.streamSimple).toHaveBeenCalledTimes(1);
+  });
+
+  test("retains a final-only translation, hiding only its own saved entry while mounted", async () => {
+    const h = harness();
+    await h.persist();
+    const entry = h.sm.getLeafEntry() as any;
+    const saved = h.renderer(entry, {}, theme);
+    const other = h.renderer({ data: { ...entry.data, sourceId: "other" } }, {}, theme);
+    const reader = h.widget()!;
+    expect(reader.render(80)).toEqual([]);
+    expect(saved.render(80).join("")).toContain("검사가 통과했습니다.");
+    await h.command("focus");
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    reader.koreanPane.setKoreanVisible(true);
+    expect(reader.koreanPane.render(55).join("")).toContain("검사가 통과했습니다.");
+    expect(saved.render(55)).toEqual([]);
+    expect(other.render(55).join("")).toContain("검사가 통과했습니다.");
+    await h.command("focus");
+    expect(h.tui.getFocusedComponent()).toBe(reader);
+    reader.koreanPane.setKoreanVisible(false);
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    expect(saved.render(80).join("")).toContain("검사가 통과했습니다.");
+    reader.koreanPane.setKoreanVisible(true);
+    await h.command("focus");
+    h.emit("turn_start");
+    expect(h.widget()).toBeUndefined();
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    expect(saved.render(80).join("")).toContain("검사가 통과했습니다.");
+    expect(h.sm.buildSessionContext().messages).toEqual([answer()]);
+    expect(h.streamSimple).toHaveBeenCalledTimes(1);
+  });
+
+  test("persists layout per branch and handles page and line keys only in the focused split", async () => {
+    const h = harness();
+    await h.command("layout split");
+    const split = h.sm.getLeafId()!;
+    await h.command("layout compact");
+    await h.output();
+    expect(h.widget()?.koreanPane.koreanLayout).toBe("compact");
+    h.sm.branch(split);
+    h.emit("session_tree");
+    expect(h.widget()).toBeUndefined();
+    h.update("The check passed.\n\n");
+    await Bun.sleep(0);
+    const reader = h.widget()!;
+    const pane = reader.koreanPane;
+    expect(pane.koreanLayout).toBe("split");
+    pane.setKoreanVisible(true);
+    expect(reader.render(80)).toEqual([]);
+    pane.updateLayout(100, 20, () => {});
+    h.ctx.isIdle = () => false;
+    h.tui.hasOverlay = () => true;
+    await h.command("focus");
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    h.tui.hasOverlay = () => false;
+    await h.command("focus");
+    expect(h.tui.getFocusedComponent()).toBe(reader);
+    for (const [key, top] of [["\x1b[5~", 61], ["\x1b[A", 60], ["\x1b[B", 61], ["\x1b[6~", 80], ["\x1b[H", 0]] as const) {
+      reader.handleInput(key);
+      expect(pane.scrollTop).toBe(top);
+    }
+    pane.updateLayout(110, 20, () => {});
+    expect(pane.scrollTop).toBe(0);
+    reader.handleInput("\x1b[F");
+    expect(pane.scrollTop).toBe(90);
+    expect(pane.isFollowingEnd).toBe(true);
+    reader.handleInput("\x1b");
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    await h.command("layout auto");
+    expect(pane.koreanLayout).toBe("auto");
+    await h.command("focus");
+    await h.output(answer(), { outcome: "aborted" });
+    expect(h.tui.getFocusedComponent()).toBe(h.prompt);
+    expect(h.widget()).toBeUndefined();
+    expect(h.streamSimple).toHaveBeenCalledTimes(2);
   });
 
   test("retry only translates missing paragraphs after reload, retaining successes and model context", async () => {

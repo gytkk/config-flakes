@@ -1,0 +1,110 @@
+--- a/packages/coding-agent/src/modes/interactive/chat-viewport.ts
++++ b/packages/coding-agent/src/modes/interactive/chat-viewport.ts
+@@ -1,6 +1,7 @@
+-import { type Component, ScrollView, type ScrollViewScrollbar, VStack } from "@earendil-works/pi-tui";
++import { type Component, HStack, ScrollView, type ScrollViewScrollbar, VStack } from "@earendil-works/pi-tui";
+
+ export interface ChatViewportOptions {
++	readonly koreanPane?: () => ScrollView | undefined;
+ 	readonly document: Component;
+ 	readonly pendingMessages: Component;
+ 	readonly status: Component;
+@@ -12,6 +13,13 @@
+ 	readonly scrollbarTrackStyle?: (text: string) => string;
+ 	readonly scrollbarThumbStyle?: (text: string) => string;
+ }
++
++// Local convention for the Korean widget, not part of the extension API.
++type KoreanPane = ScrollView & {
++	readonly koreanLayout?: "auto" | "split" | "compact";
++	setKoreanVisible?(visible: boolean): void;
++};
+
+ export interface ChatViewport {
++	readonly detachKoreanPane: () => void;
+ 	readonly root: Component;
+@@ -36,10 +44,44 @@
+ 		...(options.widgetsBelow === undefined ? [] : [{ component: options.widgetsBelow, shrink: 1, minSize: 0 }]),
+ 		{ component: options.footer, shrink: 1, minSize: 0 },
+ 	]);
++	const row = { basis: 0, grow: 1, shrink: 1, minSize: 1 };
++	const split = new HStack([], { gap: 1 });
++	let splitWidth = 0;
++	let mounted: KoreanPane | undefined;
+ 	return {
+ 		transcript,
++		detachKoreanPane() {
++			mounted?.setKoreanVisible?.(false);
++			mounted = undefined;
++			split.clear();
++		},
+ 		root: new VStack([
+-			{ component: transcript, basis: 0, grow: 1, shrink: 1, minSize: 1 },
++			{
++				component: transcript,
++				...row,
++				// Resolve before measuring the dock or rendering either document.
++				visible: ({ width, height }) => {
++					const pane: KoreanPane | undefined = options.koreanPane?.();
++					const mode = pane?.koreanLayout;
++					const wide = width >= (mode === "split" ? 105 : 120) && height >= 16;
++					const next = wide && mode !== "compact" ? pane : undefined;
++					if (mounted !== next) mounted?.setKoreanVisible?.(false);
++					if (mounted !== next || (next && width !== splitWidth)) {
++						split.clear();
++						if (next) {
++							// Equal grow weights distribute from the remaining width, not the original width.
++							const left = Math.floor(width / 2);
++							split.addChild(transcript, { basis: left });
++							split.addChild(next, { basis: width - left - 1 });
++						}
++						splitWidth = width;
++						mounted = next;
++					}
++					mounted?.setKoreanVisible?.(true);
++					return !mounted;
++				},
++			},
++			{ component: split, ...row, visible: () => !!mounted },
+ 			{ component: dock, basis: "auto", grow: 0, shrink: 1, minSize: 1 },
+ 		]),
+ 	};
+--- a/packages/coding-agent/src/modes/interactive/interactive-mode.ts
++++ b/packages/coding-agent/src/modes/interactive/interactive-mode.ts
+@@ -1056,11 +1056,20 @@
+ 		this.ui.stop({ preserveScreen: this.renderer.mode === "fullscreen" });
+ 	}
+
++	private detachKoreanPane?: () => void;
++	private getKoreanPane() {
++		const widget = this.extensionWidgetsAbove.get("korean-translation") as
++			| (Component & { koreanPane?: TuiLayouts.ScrollView })
++			| undefined;
++		return widget?.koreanPane;
++	}
++
+ 	private switchTuiMode(mode: TuiMode, restoreProgress = true, startRenderer = true): boolean {
+ 		const previousUi = this.renderer;
+ 		if (mode === previousUi.mode) return true;
+ 		if (previousUi.hasOverlayEntries) return false;
+
++		if (mode === "regular") this.detachKoreanPane?.();
+ 		const components = [...previousUi.children];
+ 		const focus = previousUi.getFocusedComponent();
+ 		const terminal = previousUi.terminal;
+@@ -1129,6 +1138,7 @@
+ 		// Keep one component tree and remount it when changing renderers.
+ 		this.renderWidgets(); // Initialize with default spacer
+ 		const viewport = createChatViewport({
++			koreanPane: () => this.getKoreanPane(),
+ 			document: this.documentContainer,
+ 			pendingMessages: this.pendingMessagesContainer,
+ 			status: this.statusContainer,
+@@ -1141,6 +1151,7 @@
+ 			scrollbarThumbStyle: (text) => theme.fg("scrollbarThumb", text),
+ 		});
+ 		this.transcriptScrollView = viewport.transcript;
++		this.detachKoreanPane = viewport.detachKoreanPane;
+ 		this.fullscreenLayoutRoot = viewport.root;
+ 		this.mountInteractiveTui(this.renderer, [
+ 			this.documentContainer,

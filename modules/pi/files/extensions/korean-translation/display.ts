@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { getMarkdownTheme, type ExtensionContext, type SessionEntry } from "@earendil-works/pi-coding-agent";
-import { Markdown, matchesKey, stripTerminalSequences, Text, truncateToWidth } from "@earendil-works/pi-tui";
+import { type Component, Container, Markdown, matchesKey, ScrollView, type TUI, type TuiMouseEvent, stripTerminalSequences, Text, truncateToWidth } from "@earendil-works/pi-tui";
 import type { Output } from "./output";
 
 export const ENTRY_TYPE = "korean-translation";
@@ -64,17 +64,99 @@ export function history(entries: SessionEntry[]) {
   return { sources, compact, retry };
 }
 
-export function preview(ctx: ExtensionContext) {
-  let update: ((text: string) => void) | undefined;
-  return (text: string) => {
-    const tail = text.trimEnd().slice(-4096);
-    if (update) return update(tail);
-    ctx.ui.setWidget(ENTRY_TYPE, tui => {
-      const md = new Markdown(tail, 1, 0, getMarkdownTheme());
-      update = next => { md.setText(next); tui.requestRender(); };
-      return { render: width => md.render(width).slice(-6), invalidate: () => md.invalidate() };
-    });
+export type Layout = "auto" | "split" | "compact";
+export function isLayout(value: unknown): value is Layout {
+  return value === "auto" || value === "split" || value === "compact";
+}
+
+class TranslationView extends ScrollView {
+  // Consume only wheel events. Selection auto-scroll relies on scrollBy returning unused movement.
+  override handleMouse(event: TuiMouseEvent) {
+    if (event.type !== "wheel") return super.handleMouse(event);
+    this.scrollBy(event.wheelDelta ?? 0);
+    return {
+      handled: true as const, render: false,
+      target: { component: this, originX: event.screenX - event.x, originY: event.screenY - event.y, width: event.width, height: event.height },
+    };
+  }
+}
+
+// The host opts in by mounting this view and reporting visibility before measuring
+// the dock. A stock or regular-mode TUI just renders the bounded widget.
+export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
+  const tail = new Markdown("", 1, 0, getMarkdownTheme());
+  const full = new Markdown("", 1, 0, getMarkdownTheme());
+  const body = new Container();
+  body.addChild(full);
+  let visible = false;
+  let completed: DisplayEntry | undefined;
+  let editor: Component | undefined;
+  const host = tui as TUI & { getFocusedComponent?(): Component | null };
+  function blur() {
+    if (editor && host.getFocusedComponent?.() === reader) tui.setFocus(editor);
+  }
+  const koreanPane = Object.assign(new TranslationView(body, { follow: "end", overscroll: "contain" }), {
+    koreanLayout: layout,
+    setKoreanVisible(value: boolean) {
+      visible = value;
+      if (!value) blur();
+    },
+  });
+  const reader = {
+    get koreanPane() { return inlineImages ? undefined : koreanPane; },
+    useCompactForImages() {
+      inlineImages = true;
+      koreanPane.setKoreanVisible(false);
+      tui.requestRender();
+    },
+    capturesViewportInput: true,
+    // An overlay may restore its previous focus after this widget was removed.
+    set focused(value: boolean) { if (value && !visible) blur(); },
+    focus() {
+      const current = host.getFocusedComponent?.();
+      if (!visible || !current || tui.hasOverlay() || (current !== reader && current.capturesViewportInput)) return false;
+      if (current !== reader) editor = current;
+      tui.setFocus(reader);
+      tui.requestRender();
+      return true;
+    },
+    handleInput(key: string) {
+      const page = Math.max(1, koreanPane.viewportHeight - 1);
+      if (matchesKey(key, "escape")) blur();
+      else if (matchesKey(key, "home")) koreanPane.scrollTo(0, { disableFollow: true });
+      else if (matchesKey(key, "end")) koreanPane.scrollToEnd();
+      else if (matchesKey(key, "up")) koreanPane.scrollBy(-1);
+      else if (matchesKey(key, "down")) koreanPane.scrollBy(1);
+      else if (matchesKey(key, "pageUp")) koreanPane.scrollBy(-page);
+      else if (matchesKey(key, "pageDown")) koreanPane.scrollBy(page);
+      tui.requestRender();
+    },
+    setLayout(next: Layout) {
+      blur();
+      koreanPane.koreanLayout = next;
+      tui.requestRender();
+    },
+    update(text: string, final?: DisplayEntry) {
+      completed = final;
+      full.setText(text);
+      if (!final) tail.setText(text.trimEnd().slice(-4096));
+      tui.requestRender();
+    },
+    shows(data: DisplayEntry) {
+      return visible && completed !== undefined && data.direction === "output" && data.sourceId === completed.sourceId &&
+        data.sourceHash === completed.sourceHash && data.replaces === completed.replaces && data.text === completed.text;
+    },
+    keepsEnglish(id: string) { return visible && completed?.sourceId === id; },
+    render(width: number): string[] {
+      if (visible && host.getFocusedComponent?.() === reader) {
+        return [truncateToWidth("한국어 번역 · ↑↓ / PgUp / PgDn · End 최신 · Esc 입력창", width)];
+      }
+      return visible || completed ? [] : tail.render(width).slice(-6);
+    },
+    invalidate() { tail.invalidate(); full.invalidate(); },
+    dispose() { koreanPane.setKoreanVisible(false); },
   };
+  return reader;
 }
 
 export async function original(ctx: ExtensionContext, id?: string) {
