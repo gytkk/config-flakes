@@ -83,6 +83,13 @@ function frame() {
   assert.ok(screen.includes(`editor:${terminal.columns}`), "editor lost its full width");
   return screen;
 }
+function clickButton(label: string, x = 4) {
+  const row = frame().split("\n").findIndex(line => line.includes(label));
+  assert.ok(row >= 0, `missing ${label}`);
+  input(`\x1b[<0;${x};${row + 1}M`);
+  input(`\x1b[<0;${x};${row + 1}m`);
+  return frame();
+}
 const stream = async (text: string) => {
   english.setText(text);
   await emit("message_update", { message: message(text), assistantMessageEvent: { type: "text_delta", delta: text } });
@@ -101,7 +108,14 @@ try {
   assert.match(scrolled, /English 100/);
   assert.doesNotMatch(scrolled, /번역 100/);
   const more = first + "English 101\n\n";
-  const updated = await stream(more);
+  assert.match(clickButton("번역 숨기기", 40), /번역 숨기기/);
+  assert.match(clickButton("번역 숨기기"), /번역 보기/);
+  assert.equal(tui.getFocusedComponent(), editor);
+  const hidden = await stream(more);
+  assert.match(hidden, /English 101/);
+  assert.doesNotMatch(hidden, /번역 [0-9]/);
+  const updated = clickButton("번역 보기");
+  await command("focus", ctx);
   assert.match(updated, /English 101/);
   assert.doesNotMatch(updated, /번역 101/);
   input("\x1b[H");
@@ -131,6 +145,11 @@ try {
   const completed = frame();
   assertSplit(completed, 102);
   assert.equal(completed.match(/번역 102/g)?.length, 1);
+  await command("toggle", ctx);
+  const collapsed = frame();
+  assert.match(collapsed, /English 102/);
+  assert.doesNotMatch(collapsed, /번역 102/);
+  assertSplit(clickButton("번역 보기"), 102);
   await command("focus", ctx);
   viewport.detachKoreanPane();
   assert.equal(tui.getFocusedComponent(), editor);

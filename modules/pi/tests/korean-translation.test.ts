@@ -1033,7 +1033,7 @@ describe("Korean-first display and recovery", () => {
     const pane = reader.koreanPane;
     expect(pane.koreanLayout).toBe("split");
     pane.setKoreanVisible(true);
-    expect(reader.render(80)).toEqual([]);
+    expect(reader.render(80)).toEqual([" [ 번역 숨기기 ]"]);
     pane.updateLayout(100, 20, () => {});
     h.ctx.isIdle = () => false;
     h.tui.hasOverlay = () => true;

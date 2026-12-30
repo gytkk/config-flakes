@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { getMarkdownTheme, type ExtensionContext, type SessionEntry } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, Markdown, matchesKey, ScrollView, type TUI, type TuiMouseEvent, stripTerminalSequences, Text, truncateToWidth } from "@earendil-works/pi-tui";
+import { type Component, Container, Markdown, matchesKey, ScrollView, type TUI, type TuiMouseEvent, stripTerminalSequences, Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Output } from "./output";
 
 export const ENTRY_TYPE = "korean-translation";
@@ -89,6 +89,8 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
   const body = new Container();
   body.addChild(full);
   let visible = false;
+  let hidden = false;
+  const button = () => hidden ? "[ 번역 보기 ]" : "[ 번역 숨기기 ]";
   let completed: DisplayEntry | undefined;
   let editor: Component | undefined;
   const host = tui as TUI & { getFocusedComponent?(): Component | null };
@@ -103,7 +105,19 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
     },
   });
   const reader = {
-    get koreanPane() { return inlineImages ? undefined : koreanPane; },
+    get koreanPane() { return inlineImages || hidden ? undefined : koreanPane; },
+    toggle() {
+      if (!visible && !hidden) return false;
+      hidden = !hidden;
+      if (hidden) koreanPane.setKoreanVisible(false);
+      tui.requestRender();
+      return true;
+    },
+    handleMouse(event: TuiMouseEvent) {
+      if ((!visible && !hidden) || event.button !== "left" || event.y !== 0 || event.x < 1 || event.x > visibleWidth(button())) return;
+      if (event.type === "click") reader.toggle();
+      return { handled: true };
+    },
     useCompactForImages() {
       inlineImages = true;
       koreanPane.setKoreanVisible(false);
@@ -133,6 +147,7 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
     },
     setLayout(next: Layout) {
       blur();
+      hidden = false;
       koreanPane.koreanLayout = next;
       tui.requestRender();
     },
@@ -142,16 +157,17 @@ export function preview(tui: TUI, layout: Layout, inlineImages: boolean) {
       if (!final) tail.setText(text.trimEnd().slice(-4096));
       tui.requestRender();
     },
-    shows(data: DisplayEntry) {
-      return visible && completed !== undefined && data.direction === "output" && data.sourceId === completed.sourceId &&
+    suppressesEntry(data: DisplayEntry) {
+      return (visible || hidden) && completed !== undefined && data.direction === "output" && data.sourceId === completed.sourceId &&
         data.sourceHash === completed.sourceHash && data.replaces === completed.replaces && data.text === completed.text;
     },
-    keepsEnglish(id: string) { return visible && completed?.sourceId === id; },
+    keepsEnglish(id: string) { return (visible || hidden) && completed?.sourceId === id; },
     render(width: number): string[] {
-      if (visible && host.getFocusedComponent?.() === reader) {
-        return [truncateToWidth("한국어 번역 · ↑↓ / PgUp / PgDn · End 최신 · Esc 입력창", width)];
+      if (visible || hidden) {
+        const hint = host.getFocusedComponent?.() === reader ? "  ↑↓ / PgUp / PgDn · End 최신 · Esc 입력창" : "";
+        return [truncateToWidth(" " + button() + hint, width)];
       }
-      return visible || completed ? [] : tail.render(width).slice(-6);
+      return completed ? [] : tail.render(width).slice(-6);
     },
     invalidate() { tail.invalidate(); full.invalidate(); },
     dispose() { koreanPane.setKoreanVisible(false); },

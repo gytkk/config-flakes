@@ -129,13 +129,17 @@ export default function koreanTranslation(pi: ExtensionAPI) {
     }
   }
 
-  const usage = "/translate on|off|status|korean|bilingual|original [id]|retry|skip|layout auto|split|compact|focus";
+  const usage = "/translate on|off|status|korean|bilingual|original [id]|retry|skip|layout auto|split|compact|focus|toggle";
   pi.registerCommand("translate", {
     description: `Korean/English translation: ${usage}`,
     handler: async (args, ctx) => {
       if (ctx.mode !== "tui") return ctx.ui.notify("번역은 Pi 대화 화면에서만 사용할 수 있습니다.", "warning");
       const [action, id, extra] = (args.trim() || "status").split(/\s+/);
       if (action === "original" && !extra) return original(ctx, id);
+      if (action === "toggle" && !id) {
+        if (!reader?.toggle()) ctx.ui.notify("표시하거나 숨길 번역 창이 없습니다.", "info");
+        return;
+      }
       if (action === "focus" && !id) {
         if (!reader?.focus()) ctx.ui.notify("분할 화면에 표시된 번역이 없습니다.", "info");
         return;
@@ -175,7 +179,7 @@ export default function koreanTranslation(pi: ExtensionAPI) {
       : new DynamicBorder((text: string) => theme.fg("border", text)));
     box.addChild(new Markdown(data.text, outputPad, 0, getMarkdownTheme()));
     return {
-      render: width => reader?.shows(data) ? [] : box.render(width),
+      render: width => reader?.suppressesEntry(data) ? [] : box.render(width),
       invalidate: () => box.invalidate(),
     };
   });
